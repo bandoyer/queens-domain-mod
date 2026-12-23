@@ -14,17 +14,9 @@ Tested in the throwaway copy on 2026-12-22: close at 4 m, nearby at 12 m, quiet 
 
 UE4SS note: use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHelpers.GetGameInstance()` can return an instance with no viewport in the game world.
 
-## ProgressProbe (test)
+## Tested with
 
-`mods/ProgressProbe` is a small UE4SS Lua mod. It reads `TotalChestsOpened` from the game's live save object and shows it in the top-left corner. It never changes game state or save files.
-
-## Tested
-
-- Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0
-- Loads, and shows the text on the title and File Select screens. The value matched the save file.
-- Launched through Steam on 2026-12-22 in the real install. Dan confirmed it works. The log shows the text being rebuilt after a level change, with no errors.
-- An earlier test copy stopped responding at the "Load slot 1?" prompt in a hidden window. With vsync off the hidden copy keeps running, so this was most likely the hidden window idling.
-- Not yet seen: the count changing after opening a chest.
+Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0.
 
 ## Install
 
@@ -35,7 +27,7 @@ UE4SS note: use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHel
 
 To uninstall, delete `dwmapi.dll` and the `ue4ss` folder, then clear the launch option.
 
-The log is `ue4ss/UE4SS.log`; look for `[ProgressProbe]`.
+The log is `ue4ss/UE4SS.log`; look for `[SecretSense]`.
 
 ## Test copy
 
