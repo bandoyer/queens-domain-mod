@@ -27,7 +27,8 @@ local function class(name) return StaticFindObject("/Script/UMG." .. name) end
 -- A level change drops the widget, so rebuild it whenever it is gone.
 local function ensureWidget()
     if widget and widget:IsValid() and widget:IsInViewport() then return end
-    local owner = UEHelpers.GetGameInstance()
+    -- Not UEHelpers.GetGameInstance(): in the game world it can return a second instance with no viewport.
+    local owner = UEHelpers.GetEngine().GameInstance
     if not owner:IsValid() then return end
     widget = StaticConstructObject(class("UserWidget"), owner)
     widget.WidgetTree = StaticConstructObject(class("WidgetTree"), widget)
@@ -35,7 +36,7 @@ local function ensureWidget()
     widget.WidgetTree.RootWidget = canvas
     textBlock = StaticConstructObject(class("TextBlock"), canvas)
     local slot = canvas:AddChildToCanvas(textBlock)
-    slot:SetPosition({ X = 40, Y = 40 })
+    slot:SetPosition({ X = 40, Y = 150 }) -- below the health bar
     slot:SetAutoSize(true)
     widget:SetVisibility(3) -- HitTestInvisible: never takes clicks
     widget:AddToViewport(9999)
