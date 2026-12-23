@@ -99,3 +99,7 @@ The log is `ue4ss/UE4SS.log`; look for `[SecretSense]`.
 ## Test copy
 
 `tools/run-test-copy.sh` runs a separate copy of the game and Proton prefix in `~/.cache/queens-domain-test`, so real saves and Steam Cloud are not involved.
+
+## License
+
+MIT, see [LICENSE](LICENSE). `tools/extractor/` is by Kulizon, also MIT, with its own [license](tools/extractor/LICENSE). The screenshots show the game, whose artwork belongs to its makers.
