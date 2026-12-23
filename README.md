@@ -10,9 +10,12 @@ Settings are in `mods/SecretSense/Scripts/config.lua`, including `always_on = fa
 - Distance ignores walls, so a secret may be in the next room. Doors more than 4 m above or below are ignored.
 - It does not say whether a door opens from your side. `CanOpenFromPlayerPos` gave inconsistent results at a distance, so that was left out.
 
-Tested in the throwaway copy on 2026-12-22: close at 4 m, nearby at 12 m, quiet at 25 m and beside an opened door; text shown in the world; over six minutes in the world without a crash. Not confirmed: every `H` press registering (the hidden test window drops keys) and the answer disappearing after three seconds. One earlier crash happened while a test driver was polling menu text; the cause was not proven, and it did not recur without that driver.
+Tested in the throwaway copy on 2026-12-22: close at 4 m, nearby at 12 m, quiet at 25 m and beside an opened door; text shown in the world; over six minutes in the world without a crash. Not confirmed: every `H` press registering (the hidden test window drops keys) and the answer disappearing after three seconds.
 
-UE4SS note: use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHelpers.GetGameInstance()` can return an instance with no viewport in the game world.
+### UE4SS notes
+
+- Never use `LoopAsync` (deprecated). It runs Lua on a second thread without the game-thread lock while sharing the same Lua memory. This crashed Dan's game on 2026-12-22 after 23 minutes. Under stress in the test copy it crashed within 20 seconds; `LoopInGameThreadWithDelay` did 106,000 runs in 221 seconds without a crash.
+- Use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHelpers.GetGameInstance()` can return an instance with no viewport in the game world.
 
 ## Tested with
 

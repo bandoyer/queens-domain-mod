@@ -97,5 +97,6 @@ local refresh = guarded(function()
 end)
 
 RegisterKeyBind(Key[cfg.key], function() ExecuteInGameThread(ask) end)
-LoopAsync(500, function() ExecuteInGameThread(refresh) return false end)
+-- Never LoopAsync: it runs Lua on a second thread that shares memory with the game thread, and that crashed the game.
+LoopInGameThreadWithDelay(500, refresh)
 log("loaded, key " .. cfg.key)
