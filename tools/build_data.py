@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Writes mods/SecretSense/Scripts/data.lua: every one-time find in the game, with its save IDs.
+
+Run again after a game update:  python3 -I tools/build_data.py [game folder]
+Only reads the game's files. Names are left out on purpose, so the data file holds no item spoilers.
+"""
+import collections
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "extractor"))
+import extract as X  # noqa: E402
+from qd_asset import ObjRef  # noqa: E402
+from qd_pak import Pak  # noqa: E402
+
+GAME = os.path.expanduser("~/.local/share/Steam/steamapps/common/QueensDomain")
+OUT = os.path.join(HERE, "..", "mods", "SecretSense", "Scripts", "data.lua")
+
+# the extractor's categories -> the types the panel shows
+KIND = {
+    "wall": "door", "chest": "chest", "key": "key",
+    "weapon": "gear", "throwable": "gear", "accessory": "gear",
+    "upgrade": "upgrade", "meal": "upgrade", "energy": "upgrade", "fragment": "upgrade", "data": "upgrade", "ink": "upgrade",
+    "skull": "relic", "egg": "relic", "treasure": "relic", "lizard": "relic",
+}
+# Second part of a section's title, where one region has several sections.
+PART = {
+    "110_GR_dungeon": "Dungeon", "120_GR_goldenroom": "Side room", "125_GR_CubeHall": "Hall", "130_GR_outerisles": "Outer isles",
+    "210_AQ_underground": "Underground", "310_LIB_exterior": "Exterior", "320_LIB_basement": "Basement",
+    "400_MAUS_entrance": "Entrance", "420_MAUS_mid": "Middle", "450_MAUS_darkmaze": "Depths",
+    "510_AUT_droptunnel": "Tunnel", "610_Castle_Ext": "Exterior",
+}
+
+
+# The outdoor terrain shell is a map of its own; what lies on it belongs to the isle.
+MERGE = {"070_UpperShell": "100_GR"}
+
+
+def rotate(rot, v):
+    """v turned by an Unreal rotator (pitch, yaw, roll in degrees)."""
+    sp, sy, sr = (math.sin(math.radians(d)) for d in rot)
+    cp, cy, cr = (math.cos(math.radians(d)) for d in rot)
+    x, y, z = v
+    return (x * cp * cy + y * (sr * sp * cy - cr * sy) - z * (cr * sp * cy + sr * sy),
+            x * cp * sy + y * (sr * sp * sy + cr * cy) + z * (cy * sr - cr * sp * sy),
+            x * sp - y * sr * cp + z * cr * cp)
+
+
+def fix_attached(game, finds):
+    """The extractor reads positions relative to the parent; follow the parents of attached actors."""
+    moved = 0
+    by_map = collections.defaultdict(list)
+    for e in finds:
+        by_map[e["a"].map].append(e["a"])
+    for m, actors in by_map.items():
+        pkg = game.package(X.MAP_DIR + m)
+        roots = {x.name: pkg.props(x).get("RootComponent") for x in pkg.exports if x.name in {a.name for a in actors}}
+        for a in actors:
+            root = roots.get(a.name)
+            if not isinstance(root, ObjRef) or root.index <= 0:
+                continue
+            start = pkg.props(pkg.export(root.index)).get("RelativeLocation") or (0.0, 0.0, 0.0)
+            shift = tuple(a.loc[i] - start[i] for i in range(3))
+            pos, comp, hops = start, pkg.props(pkg.export(root.index)).get("AttachParent"), 0
+            while isinstance(comp, ObjRef) and comp.index > 0 and hops < 20:
+                p = pkg.props(pkg.export(comp.index))
+                scale = p.get("RelativeScale3D") or (1.0, 1.0, 1.0)
+                pos = rotate(p.get("RelativeRotation") or (0.0, 0.0, 0.0), tuple(pos[i] * scale[i] for i in range(3)))
+                base = p.get("RelativeLocation") or (0.0, 0.0, 0.0)
+                pos = tuple(pos[i] + base[i] for i in range(3))
+                comp, hops = p.get("AttachParent"), hops + 1
+            if hops:
+                a.loc = tuple(pos[i] + shift[i] for i in range(3))
+                moved += 1
+        game._pkg_cache.pop(X.MAP_DIR + m, None)
+    print(moved, "attached finds repositioned")
+
+
+def kind_of(game, a):
+    cat = X.category(game, a)
+    if cat:
+        return KIND[cat]
+    if "/Coins/" in a.class_pkg:
+        # shimmer coins are part of a quest prop, not something to find
+        return None if a.cls.startswith("Coin_Shimmer") else "coin"
+    if a.class_pkg.startswith("/Game/Items/Consumables/"):
+        return "supply"
+    return None
+
+
+def build(game):
+    actors = X.scan_maps(game, lambda _s: None)
+    by_name = {(a.map, a.name): a for a in actors}
+    finds, crates = [], {}
+    for a in actors:
+        kind = kind_of(game, a)
+        if not kind or a.loc is None or X.unobtainable(a):
+            continue
+        e = {"k": kind, "a": a, "later": X.difficulty(a) == "later", "inside": [], "switches": None}
+        if kind == "door":
+            e["switches"] = X.switch_opened(a)
+        if X.is_true(a.prop("RequireActivation")):
+            # Inside a chest, crate, or similar: only there to find once that is open.
+            for name, guids in a.activated_by:
+                if not guids:
+                    continue
+                e["inside"] += guids
+                holder = by_name[(a.map, name)]
+                if not kind_of(game, holder):
+                    crates[(holder.map, holder.name)] = holder
+        finds.append(e)
+    for h in crates.values():
+        if h.loc is not None:
+            finds.append({"k": "crate", "a": h, "later": False, "inside": [], "switches": None})
+    fix_attached(game, finds)
+    for e in finds:
+        e["map"] = MERGE.get(e["a"].map, e["a"].map)
+    finds.sort(key=lambda e: (e["map"], e["k"], e["a"].name))
+    return finds
+
+
+def main():
+    root = sys.argv[1] if len(sys.argv) > 1 else GAME
+    game = X.Game(Pak(X.find_pak(root)))
+    finds = build(game)
+    q = lambda gs: "{" + ",".join(f'"{g}"' for g in gs) + "}"  # noqa: E731
+    sections = sorted({e["map"] for e in finds})
+    out = ["-- Generated by tools/build_data.py. Do not edit by hand.",
+           "-- k type, m section, x y z position, g save IDs, l tagged 'accessible later' by the game,",
+           "-- i save IDs of the container it is in, s / n switches that open a door and how many it takes.",
+           "return {", "  sections = {"]
+    for m in sections:
+        out.append(f'    ["{m}"] = {{ name = {X.lua_str(X.area_name(m) or "Unknown")}, part = {X.lua_str(PART.get(m, ""))} }},')
+    out += ["  },", "  finds = {"]
+    for e in finds:
+        a = e["a"]
+        s = f'    {{k="{e["k"]}",m="{e["map"]}",x={a.loc[0]:.0f},y={a.loc[1]:.0f},z={a.loc[2]:.0f},g={q(a.guids)}'
+        if e["later"]:
+            s += ",l=true"
+        if e["inside"]:
+            s += f',i={q(e["inside"])}'
+        if e["switches"]:
+            groups, need = e["switches"]
+            s += ",s={" + ",".join(q(g) for g in groups) + f"}},n={need}"
+        out.append(s + "},")
+    out += ["  },", "}"]
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out) + "\n")
+    print(len(finds), "finds in", len(sections), "sections:", dict(collections.Counter(e["k"] for e in finds)))
+
+
+if __name__ == "__main__":
+    main()

@@ -2,15 +2,50 @@
 
 ## SecretSense
 
-Shows "Something is hidden nearby" (15 m) or "Something is hidden very close" (5 m) by itself while an unopened secret door is near, and nothing otherwise. Press `H` to ask directly, which also answers "Nothing hidden close by". It never says which wall, which direction, or what is behind it. It is read-only.
+A small panel that answers two questions while you play: is anything near me, and is anything left here? It never shows directions, names or exact places. It is read-only.
 
-Settings are in `mods/SecretSense/Scripts/config.lua`, including `always_on = false` to show hints only when `H` is pressed.
+![Small and detailed panel](docs/panel.png)
 
-- It covers `SecretWall` doors that count toward the game's secret-door total. Other hidden things (items, uncounted passages) are not covered, so "nothing" is not a guarantee.
-- Distance ignores walls, so a secret may be in the next room. Doors more than 4 m above or below are ignored.
-- It does not say whether a door opens from your side. `CanOpenFromPlayerPos` gave inconsistent results at a distance, so that was left out.
+- Top: the area, how much of it is found, and how many finds are left. "Area cleared" means nothing is left; "Cleared for now" means only finds tagged for later remain.
+- Below the line: what is around you (40 m), nearest first. One diamond is around, two is within 15 m, three is within 5 m. "above" or "below" means more than 4 m of height difference.
+- `H` switches between small, detailed (counts by type) and hidden.
+- The panel hides with the game's own HUD: in menus, cutscenes and photo mode.
 
-Tested in the throwaway copy on 2026-12-22: close at 4 m, nearby at 12 m, quiet at 25 m and beside an opened door; text shown in the world; over six minutes in the world without a crash. Not confirmed: every `H` press registering (the hidden test window drops keys) and the answer disappearing after three seconds.
+Settings, including which types to look for, are in `mods/SecretSense/Scripts/config.lua`.
+
+### How it counts
+
+- `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
+- A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
+- "For later" is the game's own tag for finds that are meant to be reached later. They are kept out of "left".
+- An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
+
+### What it leaves out
+
+- Enemy drops, shop stock, notes, empty crates, and secret walls the game does not count (ordinary gates and puzzle doors).
+- 100 shimmer coins that belong to a quest fountain.
+- Distance ignores walls, so something near may be in the next room. Finds more than 12 m above or below are not "around you".
+- "Left" includes finds that need a key, a puzzle or a fight first, unless the game tags them for later.
+
+### Changing it
+
+- `finds.lua` counts, `panel.lua` draws, `main.lua` reads the game. Run `lua tests/finds_test.lua` after a change.
+- After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`.
+- `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
+- `tools/dev/` drives the test copy: `redeploy.sh out.png` starts it with this repo's mod, `con.sh file.lua` runs Lua in the live game, `snap.sh out.png` takes the game's own screenshot, and `audit.lua` compares the data with the live world.
+
+### Tested
+
+In the test copy on 2026-12-22, with a copy of the real save:
+
+- All finds in the loaded sections existed in the live world at the listed place. Collected pickups were gone.
+- Picking up an item, opening a chest, breaking a crate and taking the contents each changed the counts correctly.
+- Collecting the last two finds of a section showed "Area cleared".
+- The panel hid in the pause menu, came back afterwards, and was sharp at 900p and 4K.
+- One update takes under 1 ms, twice a second.
+- Over eight minutes of moving every 1.5 seconds without a crash, then five more on the final version. Quitting to the title and loading again also worked.
+
+Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 
 ### UE4SS notes
 
