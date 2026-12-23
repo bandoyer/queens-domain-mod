@@ -1,7 +1,7 @@
 -- SecretSense settings. Changes apply the next time the game starts.
 return {
     key = "H",           -- cycles what is shown: small panel -> detailed panel -> compass -> nothing
-    start = "small",     -- what to start with: "small", "detailed", "compass" or "hidden"
+    start = "compass",   -- what to start with: "small", "detailed", "compass" or "hidden"
 
     around_m = 40,       -- how far "around you" reaches, in metres
     near_m = 15,         -- two diamonds within this distance

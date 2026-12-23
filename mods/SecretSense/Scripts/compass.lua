@@ -35,7 +35,7 @@ local function rowTop(i) return TOP + (i - 1) * ROW + (i > OFTEN and 14 or 0) en
 
 local function build(cfg)
     local canvas
-    root, canvas = U.layer()
+    root, canvas = U.layer("compass")
     if not root then return false end
     dial, dialSlot = U.corner(canvas)
     dialSlot:SetSize({ X = DIAL, Y = DIAL })

@@ -3,6 +3,7 @@
 local UEHelpers = require("UEHelpers")
 local cfg = require("config")
 local finds = require("finds").new(require("data"), cfg.types)
+local ui = require("ui")
 local panel = require("panel")
 local compass = require("compass")
 local choices = require("choices")
@@ -61,6 +62,13 @@ local function hudShown()
         end
     end
     return hud ~= nil and hud:IsVisible()
+end
+
+-- After loading, the game's HUD fades and zooms in (its layer "Root"); while resting the whole HUD fades.
+local function fadeWithHud()
+    if not (hud and hud:IsValid()) then return end
+    local layer = hud.Root
+    ui.follow(layer:GetRenderOpacity() * hud:GetRenderOpacity(), layer.RenderTransform.Scale.X)
 end
 
 local statics = StaticFindObject("/Script/Engine.Default__GameplayStatics")
@@ -148,10 +156,12 @@ local refresh = guarded(function()
     panel.draw(v, mode == "compass" and "hidden" or mode, cfg)
     if pawn then mark(pawn:K2_GetActorLocation()) else compass.mark(nil, cfg) end
     compass.legend(legend, picked, on, cfg)
+    if v then fadeWithHud() end
 end)
 
--- Between two looks only the marker turns with the view.
+-- Every frame: fade with the game's HUD, and turn the marker with the view.
 local follow = guarded(function()
+    if playing then fadeWithHud() end
     if not (pawn and target) then return end
     if not (pawn:IsValid() and controller:IsValid()) then pawn = nil; return end
     mark(pawn:K2_GetActorLocation())

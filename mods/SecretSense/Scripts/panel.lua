@@ -29,7 +29,7 @@ local root, panel, panelSlot, w -- w: the panel's parts by name
 
 local function build(rows)
     local canvas
-    root, canvas = U.layer()
+    root, canvas = U.layer("panel")
     if not root then return false end
     panel, panelSlot = U.corner(canvas)
 

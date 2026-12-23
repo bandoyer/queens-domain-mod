@@ -63,7 +63,8 @@ function U.image(canvas, x, y, width, height, art, tint, nine)
 end
 
 -- A layer over the whole screen: the widget and its canvas, not in the viewport yet.
-function U.layer()
+local layers = {} -- name -> { canvas, opacity, scale }
+function U.layer(name)
     -- Not UEHelpers.GetGameInstance(): in the game world it can return a second instance with no viewport.
     local owner = UEHelpers.GetEngine().GameInstance
     if not owner:IsValid() then return nil end
@@ -71,7 +72,19 @@ function U.layer()
     root.WidgetTree = StaticConstructObject(U.class("WidgetTree"), root)
     local canvas = StaticConstructObject(U.class("CanvasPanel"), root.WidgetTree)
     root.WidgetTree.RootWidget = canvas
+    layers[name] = { canvas = canvas }
     return root, canvas
+end
+
+-- Gives the layers the opacity and zoom of the game's HUD, so they fade in and out as one with it.
+function U.follow(opacity, scale)
+    for _, l in pairs(layers) do
+        if (l.opacity ~= opacity or l.scale ~= scale) and l.canvas:IsValid() then
+            l.canvas:SetRenderOpacity(opacity)
+            l.canvas:SetRenderScale({ X = scale, Y = scale })
+            l.opacity, l.scale = opacity, scale
+        end
+    end
 end
 
 -- A box that hangs from the top right corner. Returns the canvas to draw on and its slot.
