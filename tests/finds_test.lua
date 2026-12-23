@@ -31,6 +31,37 @@ eq(#f:around(at, cfg), 0, "nothing around"); eq(f.count.B.left, 1, "other sectio
 eq(f:section(at, "B"), "B", "floor decides"); eq(f:section(at, "terrain"), "A", "nearest decides outdoors")
 local only = Finds.new(world, { chest = true }); only:update({}); eq(only.count.A.left, 1, "ignored types")
 
+-- the compass
+local cw = { sections = { A = { name = "A" }, B = { name = "B" } }, finds = {
+    { k = "chest", m = "A", x = 500, y = 0, z = 0, g = { "plain" } }, { k = "supply", m = "A", x = 500, y = 0, z = 0, g = { "p1" }, i = { "plain" } },
+    { k = "chest", m = "A", x = 0, y = 2000, z = 0, g = { "good" } }, { k = "gear", m = "A", x = 0, y = 2000, z = 0, g = { "g1" }, i = { "good" } },
+    { k = "chest", m = "A", x = 0, y = -9000, z = 0, g = { "unknown" } },
+    { k = "supply", m = "A", x = 0, y = -3000, z = 0, g = { "orb" }, o = true },
+    { k = "door", m = "A", x = 100, y = 0, z = 0, g = { "later" }, l = true },
+    { k = "door", m = "B", x = 100, y = 0, z = 0, g = { "other" } },
+    { k = "key", m = "A", x = 20000, y = 0, z = 0, g = { "far" } },
+} }
+local cf = Finds.new(cw, types); cf:update({})
+local on, skipped = cfg.compass, {}
+local function aim(current) return cf:target(at, "A", on, cfg.reach_m, skipped, current) end
+local t, row = aim(); eq(t.g[1], "good", "nearest chest worth it, not consumables, later or other areas"); eq(row, "chest", "row")
+skipped[t] = true; local t2, _, passed = aim(); eq(t2.g[1], "unknown", "skip goes to the next; unknown contents count"); eq(passed, true, "something skipped")
+skipped[t2] = true; eq(aim(), nil, "out of reach is out"); skipped = {}
+on = { orb = true }; t, row = aim(); eq(t.g[1], "orb", "XP orbs have their own switch"); eq(row, "orb", "orb row")
+on = { supply = true }; eq(aim(), nil, "orbs are not consumables, and closed chests need the chest switch")
+on = { supply = true, chest = true }; eq(aim().g[1], "plain", "consumables on: their chest counts too")
+on = { chest = true, gear = true }; t = aim()
+eq(cf:target({ X = 0, Y = -3700, Z = 0 }, "A", on, 100, {}, t), t, "keeps the current find until another is clearly nearer")
+eq(cf:target({ X = 0, Y = -5000, Z = 0 }, "A", on, 100, {}, t).g[1], "unknown", "then switches")
+eq(Finds.bearing({ x = 100, y = 0 }, at, 0), 0, "ahead"); eq(Finds.bearing({ x = 0, y = 100 }, at, 0), 90, "right")
+eq(Finds.bearing({ x = 100, y = 0 }, at, 90), -90, "left after turning right"); eq(math.abs(Finds.bearing({ x = -100, y = 0 }, at, 360)), 180, "behind")
+
+local Choices = require("choices"); local file = os.tmpname(); os.remove(file)
+eq(Choices.load(file, cfg.compass).coin, false, "defaults without a file")
+local mine = Choices.load(file, cfg.compass); mine.coin, mine.door = true, false; assert(Choices.save(file, mine))
+local again = Choices.load(file, cfg.compass); eq(again.coin, true, "kept on"); eq(again.door, false, "kept off"); eq(again.key, true, "kept"); os.remove(file)
+assert(cfg.compass.coin == false, "defaults untouched")
+
 -- the real data: finding everything clears everything, finding nothing counts each container once
 local real = Finds.new(data, types); local all, ids = {}, 0
 for _, d in ipairs(data.finds) do for _, g in ipairs(d.g) do all[g] = true; ids = ids + 1 end end

@@ -13,7 +13,50 @@ function M.new(data, types)
         if types[f.k] then self.finds[#self.finds + 1] = f end
     end
     self.all = data.finds
+    self.inside = {} -- container save ID -> the finds in it
+    for _, f in ipairs(data.finds) do
+        for _, g in ipairs(f.i or {}) do
+            local t = self.inside[g] or {}
+            self.inside[g] = t; t[#t + 1] = f
+        end
+    end
     return self
+end
+
+-- The compass row a find belongs to.
+local function row(f) return f.o and "orb" or f.k == "crate" and "chest" or f.k end
+
+-- A chest or crate is worth pointing at when something in it is, or when the data does not say what is in it.
+function M:wanted(f, on)
+    if f.l or not on[row(f)] then return false end
+    if f.k ~= "chest" and f.k ~= "crate" then return true end
+    local known = false
+    for _, g in ipairs(f.g) do
+        for _, c in ipairs(self.inside[g] or {}) do
+            known = true
+            if not c.l and on[row(c)] then return true end
+        end
+    end
+    return not known
+end
+
+-- The find the compass points at: the nearest wanted one in this section that was not skipped.
+-- It keeps to the current one until another is clearly nearer, so the marker does not jump back and forth.
+function M:target(p, section, on, reach, skipped, current)
+    local best, bestD, currentD, passed
+    for _, f in ipairs(self.left) do
+        if f.m == section and self:wanted(f, on) then
+            local d = M.distance(f, p)
+            if d > reach then -- too far
+            elseif skipped[f] then passed = true
+            else
+                if f == current then currentD = d end
+                if not bestD or d < bestD then best, bestD = f, d end
+            end
+        end
+    end
+    if currentD and bestD > currentD * 0.8 then best = current end
+    return best, best and row(best), passed
 end
 
 -- got: set of save IDs that are done. Works out the state of every find once per save change.
@@ -45,6 +88,12 @@ end
 
 local function dist(f, p)
     return math.sqrt((f.x - p.X) ^ 2 + (f.y - p.Y) ^ 2 + (f.z - p.Z) ^ 2) / 100
+end
+M.distance = dist
+
+-- Degrees to turn right to face the find, for someone at p looking along yaw.
+function M.bearing(f, p, yaw)
+    return (math.deg(math.atan(f.y - p.Y, f.x - p.X)) - yaw + 180) % 360 - 180
 end
 
 -- floor: the map the player stands on. Outdoors that is shared terrain, then the nearest find decides.

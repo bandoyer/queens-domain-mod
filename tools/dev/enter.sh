@@ -1,7 +1,9 @@
 #!/bin/bash
-# start the test copy and load the copied save; then use con.sh
-T=~/.cache/queens-domain-test; W=$T/game/QueensDomain/Binaries/Win64/ue4ss; export OMARCHY_AGENT_DESKTOP=0
-k() { omarchy agent computer key "$@" --window steam_app_1799840 --no-changes >/dev/null 2>&1; }
-omarchy agent computer launch $T/run.sh | head -1; sleep 45
-for i in $(seq 1 14); do grep -q 'DevProbe\] confirm' $W/UE4SS.log && break; k Return; sleep 6; done
-grep 'DevProbe' $W/UE4SS.log | tail -3
+# start the test copy and load the copied save, without sending any keys; then use con.sh
+T=~/.cache/queens-domain-test; W=$T/game/QueensDomain/Binaries/Win64/ue4ss; H=$(dirname "$0"); export OMARCHY_AGENT_DESKTOP=0
+omarchy agent computer launch $T/run.sh | head -1; sleep 50
+for i in $(seq 1 30); do "$H/con.sh" "$H/play.lua" | grep -q 'chose slot' && break; sleep 5; done
+for i in $(seq 1 15); do
+    sleep 4; grep -q 'DevProbe\] confirm' $W/UE4SS.log || "$H/con.sh" "$H/confirm.lua" >/dev/null
+    echo 'log(UEHelpers.GetPlayer():GetFullName())' | "$H/con.sh" - | grep -q FS_Full_PlayerChar && echo "in the game" && break
+done

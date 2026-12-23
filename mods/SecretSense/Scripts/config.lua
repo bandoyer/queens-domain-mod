@@ -1,7 +1,7 @@
 -- SecretSense settings. Changes apply the next time the game starts.
 return {
-    key = "H",           -- cycles the panel: small -> detailed -> hidden
-    start = "small",     -- how the panel starts: "small", "detailed" or "hidden"
+    key = "H",           -- cycles what is shown: small panel -> detailed panel -> compass -> nothing
+    start = "small",     -- what to start with: "small", "detailed", "compass" or "hidden"
 
     around_m = 40,       -- how far "around you" reaches, in metres
     near_m = 15,         -- two diamonds within this distance
@@ -9,6 +9,20 @@ return {
     floor_m = 12,        -- finds further above or below than this are on another floor and left out
     level_m = 4,         -- say "above" / "below" beyond this height difference
     rows = 5,            -- most lines shown under "Around you"
+
+    -- The compass marker
+    legend_key = "L",    -- opens and closes the legend; arrow keys and Enter turn types on and off
+    skip_key = "N",      -- points at the next find instead
+    reach_m = 100,       -- how far the compass reaches, inside the area you are in
+    glow_m = 10,         -- closer than this the marker becomes a glow
+    legend_seconds = 6,  -- how long the legend shows when H switches to the compass
+    colors = {
+        door = "b98aff", upgrade = "5cc8ff", gear = "ff7a4d", relic = "ffd884", chest = "ffd884", key = "f5f6f2",
+        orb = "74dd7c", supply = "74dd7c", coin = "74dd7c",
+    },
+    -- What the compass starts with. After that the legend's choices count; they are kept in choices.txt.
+    compass = { door = true, upgrade = true, gear = true, relic = true, chest = true, key = true,
+                orb = false, supply = false, coin = false },
 
     -- What to look for. Set a type to false to ignore it everywhere, also for "cleared".
     types = {

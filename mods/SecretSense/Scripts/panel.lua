@@ -1,9 +1,8 @@
 -- The panel on the right of the screen, made of the game's own frame, font and icons.
 -- Sizes are in 1920x1080 units; one scale on the panel makes them fit any resolution.
-local UEHelpers = require("UEHelpers")
+local U = require("ui")
 local P = {}
 
-local STYLE = "/Game/UI/UI_Style/"
 local MENU = "/Game/UI/Menus/GameMenuIcons/"
 local CHARM = "/Game/Items/Accessories/RuneVisionAccessory/"
 local KINDS = {
@@ -17,88 +16,25 @@ local KINDS = {
     crate   = { "Breakable",    "Breakables",    MENU .. "AllItemsCategoryIcon" },
     coin    = { "Coins",        "Coins",         "/Game/Items/Treasure/Coins/Coin_Icon" },
 }
+P.KINDS = KINDS
 local ORDER = { "door", "chest", "key", "gear", "upgrade", "relic", "supply", "crate", "coin" }
 local PIPS = { close = 3, near = 2, around = 1 } -- lit diamonds per row
 
 local W, PAD, ROW = 370, 24, 36
-local WHITE = { R = 0.85, G = 0.85, B = 0.82, A = 1 }
-local DIM   = { R = 0.55, G = 0.56, B = 0.60, A = 1 }
-local GOLD  = { R = 1, G = 0.68, B = 0.24, A = 1 }
-local GREEN = { R = 0.35, G = 0.85, B = 0.40, A = 1 }
+local WHITE, DIM, GOLD, GREEN = U.WHITE, U.DIM, U.GOLD, U.GREEN
 local UNLIT = { R = 0.16, G = 0.17, B = 0.24, A = 1 }
-local COLLAPSED, SHOWN = 1, 3 -- SHOWN lets the mouse through
-
-local function class(name) return StaticFindObject("/Script/UMG." .. name) end
-
-local assets = {}
-local function asset(path)
-    local full = path:find("%.") and path or path .. "." .. path:match("[^/]+$")
-    local o = assets[full]
-    if o and o:IsValid() then return o end
-    o = StaticFindObject(full)
-    if not o:IsValid() then LoadAsset(full); o = StaticFindObject(full) end
-    if not o:IsValid() then print("[SecretSense] missing artwork " .. full .. "\n"); return nil end
-    assets[full] = o
-    return o
-end
+local text, image, show, move, write = U.text, U.image, U.show, U.move, U.write
 
 local root, panel, panelSlot, w -- w: the panel's parts by name
 
-local function put(canvas, child, x, y, width, height, alignX)
-    local slot = canvas:AddChildToCanvas(child)
-    slot:SetAutoSize(width == nil)
-    if width then slot:SetSize({ X = width, Y = height }) end
-    slot:SetAlignment({ X = alignX or 0, Y = 0 })
-    slot:SetPosition({ X = x, Y = y })
-    child:SetVisibility(SHOWN)
-    return { o = child, slot = slot, x = x }
-end
-
-local function color(widget, c) widget:SetColorAndOpacity({ SpecifiedColor = c, ColorUseRule = 0 }) end
-
-local function text(canvas, x, y, size, c, alignX)
-    local t = StaticConstructObject(class("TextBlock"), canvas)
-    local font = t.Font
-    font.FontObject = asset(STYLE .. "FontStyles/Rockwell")
-    font.Size = size
-    t.ShadowOffset.X, t.ShadowOffset.Y = 1.5, 1.5
-    t.ShadowColorAndOpacity.A = 0.9
-    color(t, c)
-    return put(canvas, t, x, y, nil, nil, alignX)
-end
-
-local function image(canvas, x, y, width, height, path, tint, nine)
-    local i = StaticConstructObject(class("Image"), canvas)
-    local b = i.Brush
-    if path then b.ResourceObject = asset(path) end
-    if nine then
-        b.DrawAs = 1 -- box: stretch the middle, keep the corners
-        b.Margin.Left, b.Margin.Top, b.Margin.Right, b.Margin.Bottom = nine, nine, nine, nine
-        b.ImageSize.X, b.ImageSize.Y = 64, 64
-    end
-    local part = put(canvas, i, x, y, width, height)
-    if tint then i:SetColorAndOpacity(tint) end
-    return part
-end
-
 local function build(rows)
-    -- Not UEHelpers.GetGameInstance(): in the game world it can return a second instance with no viewport.
-    local owner = UEHelpers.GetEngine().GameInstance
-    if not owner:IsValid() then return false end
-    root = StaticConstructObject(class("UserWidget"), owner)
-    root.WidgetTree = StaticConstructObject(class("WidgetTree"), root)
-    local canvas = StaticConstructObject(class("CanvasPanel"), root.WidgetTree)
-    root.WidgetTree.RootWidget = canvas
-
-    panel = StaticConstructObject(class("CanvasPanel"), canvas)
-    panelSlot = canvas:AddChildToCanvas(panel)
-    panelSlot:SetAnchors({ Minimum = { X = 1, Y = 0 }, Maximum = { X = 1, Y = 0 } })
-    panelSlot:SetAlignment({ X = 1, Y = 0 })
-    panel:SetRenderTransformPivot({ X = 1, Y = 0 })
+    local canvas
+    root, canvas = U.layer()
+    if not root then return false end
+    panel, panelSlot = U.corner(canvas)
 
     w = { rows = {}, cells = {} }
-    w.back = image(panel, 8, 8, W - 16, 100, nil, { R = 0.012, G = 0.016, B = 0.045, A = 0.72 })
-    w.frame = image(panel, 0, 0, W, 116, STYLE .. "GoldBoxChisel", { R = 1, G = 1, B = 1, A = 0.85 }, 0.4)
+    w.back, w.frame = U.frame(panel, W, 116)
     w.name = text(panel, PAD, 19, 20, GOLD)
     w.part = text(panel, W - PAD, 24, 14, DIM, 1)
     w.track = image(panel, PAD, 55, W - 2 * PAD, 5, nil, { R = 0.10, G = 0.10, B = 0.13, A = 1 })
@@ -108,7 +44,7 @@ local function build(rows)
     for i, kind in ipairs(ORDER) do
         w.cells[i] = { kind = kind, icon = image(panel, 0, 0, 26, 26, KINDS[kind][3]), n = text(panel, 0, 0, 16, WHITE) }
     end
-    w.line = image(panel, PAD - 6, 0, W - 2 * PAD + 12, 12, STYLE .. "GoldSpacerChisel", { R = 1, G = 1, B = 1, A = 0.7 }, 0.5)
+    w.line = U.spacer(panel, PAD - 6, 0, W - 2 * PAD + 12)
     for i = 1, rows do
         local r = { icon = image(panel, PAD, 0, 28, 28, KINDS.chest[3]), label = text(panel, PAD + 38, 0, 17, WHITE),
                     level = text(panel, W - PAD - 62, 0, 14, DIM, 1), pips = {} }
@@ -122,25 +58,14 @@ local function build(rows)
 
     w.toast = text(canvas, 0, 0, 30, GOLD, 0.5)
     w.toast.slot:SetAnchors({ Minimum = { X = 0.5, Y = 0.22 }, Maximum = { X = 0.5, Y = 0.22 } })
-    w.toast.o:SetVisibility(COLLAPSED)
+    show(w.toast, false)
     root:AddToViewport(5)
     return true
 end
 
-local function show(part, on) part.o:SetVisibility(on and SHOWN or COLLAPSED) end
-local function move(part, y, x) part.slot:SetPosition({ X = x or part.x, Y = y }) end
-local function write(part, s, c)
-    part.o:SetText(FText(s))
-    if c then color(part.o, c) end
-end
-
--- Keeps 1920x1080 units on every resolution.
 local function place(cfg)
-    local lib = StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
-    local pc = UEHelpers.GetPlayerController()
-    local size, dpi = lib:GetViewportSize(pc), lib:GetViewportScale(pc)
-    if size.Y < 1 or dpi <= 0 then return end
-    local k = math.min(size.X / 1920, size.Y / 1080) / dpi
+    local k = U.scale()
+    if not k then return end
     panelSlot:SetPosition({ X = -cfg.right * k, Y = cfg.top * k })
     panel:SetRenderScale({ X = k, Y = k })
     w.toast.o:SetRenderScale({ X = k, Y = k })
@@ -155,22 +80,22 @@ function P.draw(v, mode, cfg)
         last = nil
     end
     if not v then
-        if last ~= "off" then root:SetVisibility(COLLAPSED); last = "off" end
+        if last ~= "off" then U.visible(root, false); last = "off" end
         return
     end
     -- only touch the widgets when something to show has changed
-    local size = StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary"):GetViewportSize(UEHelpers.GetPlayerController())
+    local size = U.viewport()
     local sig = { mode, size.X, size.Y, v.name, v.part, v.found, v.left, v.later, v.laterNear, tostring(v.toast) }
     for _, r in ipairs(v.rows) do sig[#sig + 1] = r.kind .. r.n .. r.range .. (r.level or "") end
     sig = table.concat(sig, "|")
     if sig == last then return end
     last = sig
-    root:SetVisibility(SHOWN)
+    U.visible(root, true)
     place(cfg)
 
     show(w.toast, v.toast ~= nil)
     if v.toast then write(w.toast, v.toast) end
-    panel:SetVisibility(mode == "hidden" and COLLAPSED or SHOWN)
+    U.visible(panel, mode ~= "hidden")
     if mode == "hidden" then return end
 
     local cleared = v.left == 0
@@ -201,7 +126,7 @@ function P.draw(v, mode, cfg)
         for _, pip in ipairs(row.pips) do show(pip, r ~= nil) end
         if r then
             local k = KINDS[r.kind]
-            row.icon.o:SetBrushFromTexture(asset(k[3]), false)
+            row.icon.o:SetBrushFromTexture(U.asset(k[3]), false)
             move(row.icon, y); move(row.label, y + 1); move(row.level, y + 4)
             write(row.label, r.n > 1 and k[2] .. "  x" .. r.n or k[1], r.range == "around" and DIM or WHITE)
             if r.level then write(row.level, r.level) end
