@@ -6,6 +6,7 @@
 
 - Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0
 - Loads, and shows the text on the title and File Select screens. The value matched the save file.
+- Unresolved: at the "Load slot 1?" prompt the hidden test window stopped responding and used almost no CPU. Either the game hung or it was idle because it was hidden. No control run without the mod was done.
 - Not tested: inside the game world, the count changing after opening a chest, or a launch through Steam.
 
 ## Install
