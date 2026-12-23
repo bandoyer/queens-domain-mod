@@ -2,9 +2,9 @@
 
 ## SecretSense
 
-Press `H` to ask whether an unopened secret door is near. It answers "Nothing hidden close by" (none within 15 m), "Something is hidden nearby" (15 m) or "Something is hidden very close" (5 m). It never says which wall, which direction, or what is behind it. It is read-only.
+Shows "Something is hidden nearby" (15 m) or "Something is hidden very close" (5 m) by itself while an unopened secret door is near, and nothing otherwise. Press `H` to ask directly, which also answers "Nothing hidden close by". It never says which wall, which direction, or what is behind it. It is read-only.
 
-Settings are in `mods/SecretSense/Scripts/config.lua`, including `always_on` for playing with a controller.
+Settings are in `mods/SecretSense/Scripts/config.lua`, including `always_on = false` to show hints only when `H` is pressed.
 
 - It covers `SecretWall` doors that count toward the game's secret-door total. Other hidden things (items, uncounted passages) are not covered, so "nothing" is not a guarantee.
 - Distance ignores walls, so a secret may be in the next room. Doors more than 4 m above or below are ignored.
