@@ -1,5 +1,7 @@
 # Queen's Domain mods
 
+A personal, unofficial mod for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. It contains no game files. Spoiler warning: `data.lua` lists where every find is, without names.
+
 ## SecretSense
 
 Helps you find what the game barely marks, in two ways: a small panel (is anything near me, is anything left here?) and a compass marker that points to the next worthwhile find. It never shows names, and it does not change anything in the game or the save.
@@ -76,7 +78,7 @@ Not tested: sections later in the game while playing them, and doors opened by s
 - `KismetRenderingLibrary:ImportFileAsTexture2D` loads a PNG from the mod folder, so the mod needs no packed assets.
 - Send test keys with `tools/dev/keys.sh`. Keys from `omarchy agent computer key` can stay "down" for UE4SS, which then ignores the next press.
 
-- Never use `LoopAsync` (deprecated). It runs Lua on a second thread without the game-thread lock while sharing the same Lua memory. This crashed Dan's game on 2026-12-22 after 23 minutes. Under stress in the test copy it crashed within 20 seconds; `LoopInGameThreadWithDelay` did 106,000 runs in 221 seconds without a crash.
+- Never use `LoopAsync` (deprecated). It runs Lua on a second thread without the game-thread lock while sharing the same Lua memory. This crashed the game on 2026-12-22 after 23 minutes. Under stress in the test copy it crashed within 20 seconds; `LoopInGameThreadWithDelay` did 106,000 runs in 221 seconds without a crash.
 - Use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHelpers.GetGameInstance()` can return an instance with no viewport in the game world.
 
 ## Tested with
