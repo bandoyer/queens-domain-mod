@@ -14,7 +14,9 @@ return {
     legend_key = "L",    -- opens and closes the legend; arrow keys and Enter turn types on and off
     skip_key = "N",      -- points at the next find instead
     reach_m = 100,       -- how far the compass reaches, inside the area you are in
-    glow_m = 10,         -- closer than this the marker becomes a glow
+    glow_m = 10,         -- closer than this the marker becomes a glow, unless a wall is in between
+    glow_from = 0.3,     -- how bright the glow starts; it is at its brightest within 2 metres
+    detour_m = 8,        -- how much longer than the straight line the way to a find may be to count as the same space
     legend_seconds = 6,  -- how long the legend shows when H switches to the compass
     colors = {
         door = "b98aff", upgrade = "5cc8ff", gear = "ff7a4d", relic = "ffd884", chest = "ffd884", key = "f5f6f2",

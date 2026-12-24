@@ -99,6 +99,9 @@ function C.mark(mark, cfg)
     if mark.level then w.tick.o:SetRenderTransformAngle(mark.level == "above" and 0 or 180) end
 end
 
+-- 0 to 1: how bright the glow is
+function C.bright(b) w.ring.o:SetRenderOpacity(b) end
+
 -- degrees: 0 is ahead, 90 is to the right
 function C.turn(degrees) w.marker.o:SetRenderTransformAngle(degrees) end
 

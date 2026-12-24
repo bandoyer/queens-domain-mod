@@ -3,6 +3,7 @@
 local UEHelpers = require("UEHelpers")
 local cfg = require("config")
 local finds = require("finds").new(require("data"), cfg.types)
+local reach = require("reach")
 local ui = require("ui")
 local panel = require("panel")
 local compass = require("compass")
@@ -21,7 +22,7 @@ local function id(g)
 end
 
 -- The game keeps what is done as save IDs in the running save. Read again only when one was added.
-local slotName, slotCount
+local slotName, slotCount, taken
 local function readSave()
     local slot = UEHelpers.GetEngine().GameInstance.ActiveSaveSlot
     if not slot:IsValid() then return false end
@@ -29,8 +30,9 @@ local function readSave()
     if name == slotName and #states == slotCount then return true end
     local got = {}
     states:ForEach(function(k, v) if v:get() ~= 0 then got[id(k:get())] = true end end)
+    if name ~= slotName then finds.opened = {} end
     finds:update(got)
-    slotName, slotCount = name, #states
+    slotName, slotCount, taken = name, #states, got
     return true
 end
 
@@ -78,7 +80,37 @@ local wasLeft, wasSection
 -- The find the compass points at, and the finds skipped in this section.
 local target, targetRow, glow
 local skipped, skippedIn = {}, nil
-local pawn, controller -- only set while the marker may be shown
+local me -- the player, only set while playing
+local pawn, controller -- the same, only set while the marker may be shown
+
+-- True when nothing that stops a person is between two points, for a ball of this radius in cm (0: a thin line).
+local system = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+local PERSON, NOBODY, BLACK = FName("Pawn"), {}, { R = 0, G = 0, B = 0, A = 0 }
+local function clear(a, b, width)
+    local from, to = { X = a.X, Y = a.Y, Z = a.Z }, { X = b.X, Y = b.Y, Z = b.Z }
+    if width > 0 then
+        return not system:SphereTraceSingleByProfile(me, from, to, width, PERSON, false, NOBODY, 0, {}, true, BLACK, BLACK, 0)
+    end
+    return not system:LineTraceSingleByProfile(me, from, to, PERSON, false, NOBODY, 0, {}, true, BLACK, BLACK, 0)
+end
+
+-- Is a find in the same space as the player? Worked out bit by bit over several frames, again when the player has moved.
+-- Keeps the last answer until there is a new one. s: { find, at, search, same }
+local SEARCH_STEPS, STEPS_PER_FRAME = 400, 3
+local function sameSpace(s, f, p)
+    if f ~= s.find then s.find, s.at, s.search, s.same = f, nil, nil, false end
+    if not f then return false end
+    if f.k == "door" then return true end -- a secret door is a wall itself
+    if not s.search and not (s.at and finds.distance({ x = s.at.X, y = s.at.Y, z = s.at.Z }, p) <= 1) then
+        s.at = { X = p.X, Y = p.Y, Z = p.Z }
+        s.search = reach.new(s.at, f, cfg.detour_m, SEARCH_STEPS)
+    end
+    if s.search then
+        local answer = s.search:run(STEPS_PER_FRAME, clear)
+        if answer ~= nil then s.same, s.search = answer, nil end
+    end
+    return s.same
+end
 
 local function aim(p, m)
     if m ~= skippedIn then skipped, skippedIn = {}, m end
@@ -91,12 +123,25 @@ local function aim(p, m)
     target, targetRow = f, row
 end
 
+local targetSpace = {}
 local function mark(p)
     if not target then return compass.mark(nil, cfg) end
     local d, dz = finds.distance(target, p), (target.z - p.Z) / 100
-    glow = d <= cfg.glow_m + (glow and 2 or 0) -- a little slack, so it does not flicker at the edge
+    local close = d <= cfg.glow_m + (glow and 2 or 0) -- a little slack, so it does not flicker at the edge
+    glow = sameSpace(targetSpace, close and target or nil, p)
     compass.mark({ kind = targetRow, glow = glow, level = dz > cfg.level_m and "above" or dz < -cfg.level_m and "below" or nil }, cfg)
+    if glow then
+        compass.bright(cfg.glow_from + (1 - cfg.glow_from) * math.max(0, math.min(1, (cfg.glow_m - d) / (cfg.glow_m - 2))))
+    end
     if not glow then compass.turn(finds.bearing(target, p, controller:GetControlRotation().Yaw)) end
+end
+
+-- A find that should be behind a locked gate, but the player can walk up to it: then that gate is open after all.
+local doubt, doubtSpace = nil, {}
+local function checkDoubt(p)
+    if not sameSpace(doubtSpace, doubt, p) then return end
+    if finds:found_way(doubt) then finds:update(taken) end
+    doubt = nil
 end
 
 -- The legend. While it is open the arrow keys pick a row, so the camera must not follow them.
@@ -113,16 +158,19 @@ local function holdCamera(hold)
 end
 
 local function look()
-    pawn, controller = nil, nil
-    local me = UEHelpers.GetPlayer()
+    pawn, controller, me = nil, nil, nil
+    local player = UEHelpers.GetPlayer()
     -- menus have a pawn too, but of another class
-    if not (me:IsValid() and me:GetFullName():find("^FS_Full_PlayerChar")) then return nil end
-    if statics:IsGamePaused(me) or UEHelpers.GetPlayerController().bShowMouseCursor then return nil end
+    if not (player:IsValid() and player:GetFullName():find("^FS_Full_PlayerChar")) then return nil end
+    if player.IsDead then return nil end -- the game over screen
+    if statics:IsGamePaused(player) or UEHelpers.GetPlayerController().bShowMouseCursor then return nil end
     if not hudShown() or not readSave() then return nil end
+    me = player
     local p = me:K2_GetActorLocation()
     local m = currentSection(p, floorMap(me))
     local c, s = finds.count[m], finds.sections[m]
     local rows, laterNear = finds:around(p, cfg)
+    doubt = finds:shut_near(p, cfg.glow_m)
 
     if m == wasSection and wasLeft > 0 and c.left == 0 then
         toast, toastUntil = c.later > 0 and "Area cleared for now" or "Area cleared", os.clock() + cfg.cleared_seconds
@@ -162,6 +210,7 @@ end)
 -- Every frame: fade with the game's HUD, and turn the marker with the view.
 local follow = guarded(function()
     if playing then fadeWithHud() end
+    if doubt and me and me:IsValid() then checkDoubt(me:K2_GetActorLocation()) end
     if not (pawn and target) then return end
     if not (pawn:IsValid() and controller:IsValid()) then pawn = nil; return end
     mark(pawn:K2_GetActorLocation())
