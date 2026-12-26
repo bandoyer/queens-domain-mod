@@ -1,2 +1,4 @@
 __pycache__/
 choices.txt
+mods/AutoSave/saves/*.sav
+mods/AutoSave/saves/state.txt

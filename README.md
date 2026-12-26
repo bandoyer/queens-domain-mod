@@ -95,6 +95,18 @@ Not tested: sections later in the game while playing them, and doors opened by s
 - Never use `LoopAsync` (deprecated). It runs Lua on a second thread without the game-thread lock while sharing the same Lua memory. This crashed the game on 2026-12-22 after 23 minutes. Under stress in the test copy it crashed within 20 seconds; `LoopInGameThreadWithDelay` did 106,000 runs in 221 seconds without a crash.
 - Use `UEHelpers.GetEngine().GameInstance` as the widget owner. `UEHelpers.GetGameInstance()` can return an instance with no viewport in the game world.
 
+## AutoSave
+
+The game only saves at crystals, and dying takes you back to that save. This small separate mod saves in between, with the game's own save function.
+
+- It saves every 2 minutes while you play, and within about 15 seconds after something was found, opened or beaten. It takes about 4 ms.
+- After a death you are at your last crystal with full health, and keep everything found up to the last autosave. Things you used up stay used up, and enemies you beat stay beaten until the game brings them back.
+- It waits while you are in a menu, in mid-air, dead, resting, in a locked arena, or in a zone where the game blocks its own temporary saves.
+- Before it writes over a save made at a crystal, it copies that save to `AutoSave/saves/` (the last 5). If that copy fails, it does not save. To go back to one: close the game and copy it over `World0.sav` in the game's save folder.
+- Unlike SecretSense, this mod writes to your save. To stop it, delete `AutoSave/enabled.txt`. The times are in `mods/AutoSave/Scripts/config.lua`.
+
+Tested in the test copy on 2026-12-26: a death with 30 health brought back all 260 finds and actions at the crystal with full health; the kept copy was identical to the crystal save; nothing was saved in a blocked zone; more than 5 minutes of jumping around and random keys with 8 autosaves and no errors. The deaths were made by calling the same steps as the game over screen. Not tested: boss fights.
+
 ## Tested with
 
 Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0.
