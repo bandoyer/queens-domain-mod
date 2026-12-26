@@ -6,7 +6,7 @@ A personal, unofficial mod for the PC version of Queen's Domain, made for keyboa
 
 Helps you find what the game barely marks, in two ways: a small panel (is anything near me, is anything left here?) and a compass marker that points to the next worthwhile find. It never shows names, and it does not change anything in the game or the save.
 
-`H` cycles small panel, detailed panel, compass, nothing. `start` in the config sets which one you begin with.
+It starts with the compass. `H` cycles compass, nothing, small panel, detailed panel. `start` in the config sets which one you begin with. Everything fades and zooms in together with the game's own HUD.
 
 ### Panel
 
