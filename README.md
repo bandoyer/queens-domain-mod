@@ -24,7 +24,7 @@ It starts with the compass. `H` cycles compass, nothing, small panel, detailed p
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
 - The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
 - Star Lizards run away and can fall off ledges. The marker and the panel follow the living one. Until the game has spawned it, they show its home.
-- Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
+- Close but no glow means there is a wall in between, or a secret door that only opens from its other side: the marker keeps pointing, but the way in is somewhere else.
 - No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
 - `L` opens the legend. Up, Down and Enter turn types on and off. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder and only change the compass, not the panel or "Area cleared".
@@ -38,7 +38,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
 - "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "left", and the compass ignores them.
 - `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
-- Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. Secret doors always glow, because they are a wall themselves.
+- Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. A secret door is a wall itself, so there the side counts: most (81 of 89) open from one side only, and glow only on that side.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
 
 ### What it leaves out
@@ -84,6 +84,8 @@ Gates, walls and the brighter glow, in the test copy on 2026-12-23:
 - 6.5 minutes with a jump every 1.5 seconds and 4 random key actions a second, without an error. 0.11 ms per frame on average, 4 ms at most.
 
 Following lizards, in the test copy on 2026-12-26: a lizard that had run off and dropped 17 m was shown below and to the side instead of glowing at its empty home. Killing it counted at once.
+
+One-way secret doors, in the test copy on 2026-12-26: at a door that only opens from inside, the outside showed the marker and the inside the glow. 2.5 minutes of stress without errors.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 

@@ -94,8 +94,16 @@ local function clear(a, b, width)
     return not system:LineTraceSingleByProfile(me, from, to, PERSON, false, NOBODY, 0, {}, true, BLACK, BLACK, 0)
 end
 
+local MAPS = "/Game/RuinsLevel/Maps/"
+
+-- Most secret doors open from one side only. The door itself knows whether the player is on that side.
+local function rightSide(f)
+    local door = f.u and StaticFindObject(MAPS .. f.u)
+    return not (door and door:IsValid()) or door:CanOpenFromPlayerPos()
+end
+
 -- Creatures run away. Their home in the level knows where the living one is. Killed counts as found right away.
-local MAPS, HALF_HEIGHT = "/Game/RuinsLevel/Maps/", 46
+local HALF_HEIGHT = 46
 local function track(f)
     local home = StaticFindObject(MAPS .. f.w)
     if home and home:IsValid() then
@@ -114,7 +122,7 @@ local SEARCH_STEPS, STEPS_PER_FRAME = 400, 3
 local function sameSpace(s, f, p)
     if f ~= s.find then s.find, s.at, s.search, s.same = f, nil, nil, false end
     if not f then return false end
-    if f.k == "door" then return true end -- a secret door is a wall itself
+    if f.k == "door" then return rightSide(f) end -- a secret door is a wall itself
     if not s.search and not (s.at and finds.distance({ x = s.at.X, y = s.at.Y, z = s.at.Z }, p) <= 1
                              and finds.distance(f, s.to) <= 1) then
         s.at, s.to = { X = p.X, Y = p.Y, Z = p.Z }, { X = f.x, Y = f.y, Z = f.z }
