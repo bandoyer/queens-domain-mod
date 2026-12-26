@@ -96,10 +96,23 @@ end
 
 local MAPS = "/Game/RuinsLevel/Maps/"
 
--- Most secret doors open from one side only. The door itself knows whether the player is on that side.
-local function rightSide(f)
-    local door = f.u and StaticFindObject(MAPS .. f.u)
-    return not (door and door:IsValid()) or door:CanOpenFromPlayerPos()
+-- Most secret doors open from one side only: the side they face. (The game's own check also wants the player to look
+-- at the door, so it cannot be used here.) That side can be far wider than the room at the door, so the player must
+-- also be able to walk up to it.
+local front -- { of, k, x, y, z }: the place to stand at the one-way door that is near
+local function frontOf(p)
+    local way
+    local f = finds:door_near(p, cfg.glow_m + (finds.door and 2 or 0), function(f)
+        local door = StaticFindObject(MAPS .. f.u)
+        if not (door and door:IsValid()) then return false end
+        local v = door:GetActorForwardVector()
+        if (p.X - f.x) * v.X + (p.Y - f.y) * v.Y <= 0 then return false end
+        way = v
+        return true
+    end)
+    if not f then return nil end
+    if front and front.of == f then return front end
+    return { of = f, x = f.x + 100 * way.X, y = f.y + 100 * way.Y, z = f.z }
 end
 
 -- Creatures run away. Their home in the level knows where the living one is. Killed counts as found right away.
@@ -122,7 +135,7 @@ local SEARCH_STEPS, STEPS_PER_FRAME = 400, 3
 local function sameSpace(s, f, p)
     if f ~= s.find then s.find, s.at, s.search, s.same = f, nil, nil, false end
     if not f then return false end
-    if f.k == "door" then return rightSide(f) end -- a secret door is a wall itself
+    if f.k == "door" then return true end -- a secret door is a wall itself
     if not s.search and not (s.at and finds.distance({ x = s.at.X, y = s.at.Y, z = s.at.Z }, p) <= 1
                              and finds.distance(f, s.to) <= 1) then
         s.at, s.to = { X = p.X, Y = p.Y, Z = p.Z }, { X = f.x, Y = f.y, Z = f.z }
@@ -133,6 +146,11 @@ local function sameSpace(s, f, p)
         if answer ~= nil then s.same, s.search = answer, nil end
     end
     return s.same
+end
+
+local frontSpace = {}
+local function checkDoor(p)
+    finds.door = sameSpace(frontSpace, front, p) and front.of or nil
 end
 
 local function aim(p, m)
@@ -148,7 +166,7 @@ end
 
 local targetSpace = {}
 local function mark(p)
-    if not target then return compass.mark(nil, cfg) end
+    if not target or (target.u and target ~= finds.door) then return compass.mark(nil, cfg) end
     if target.w then track(target) end
     local d, dz = finds.distance(target, p), (target.z - p.Z) / 100
     local close = d <= cfg.glow_m + (glow and 2 or 0) -- a little slack, so it does not flicker at the edge
@@ -194,6 +212,8 @@ local function look()
     local m = currentSection(p, floorMap(me))
     local c, s = finds.count[m], finds.sections[m]
     for _, f in ipairs(finds.creatures) do track(f) end
+    front = frontOf(p)
+    checkDoor(p)
     local rows, laterNear = finds:around(p, cfg)
     doubt = finds:shut_near(p, cfg.glow_m)
 
@@ -235,6 +255,7 @@ end)
 -- Every frame: fade with the game's HUD, and turn the marker with the view.
 local follow = guarded(function()
     if playing then fadeWithHud() end
+    if front and me and me:IsValid() then checkDoor(me:K2_GetActorLocation()) end
     if doubt and me and me:IsValid() then checkDoubt(me:K2_GetActorLocation()) end
     if not (pawn and target) then return end
     if not (pawn:IsValid() and controller:IsValid()) then pawn = nil; return end
