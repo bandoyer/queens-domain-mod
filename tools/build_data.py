@@ -154,6 +154,7 @@ def main():
            "-- k type, m section, x y z position, g save IDs, l tagged 'accessible later' by the game,",
            "-- o a weapon XP orb, i save IDs of the container it is in, s / n switches that open a door and how many it takes,",
            "-- w a creature that walks around, and the game object that keeps track of it,",
+           "-- u a secret door that opens from one side only, and its game object,",
            "-- r the space it is in when that is behind a locked gate. gates: t the spaces a gate connects (0 is the open world).",
            "return {", "  sections = {"]
     for m in sections:
@@ -164,6 +165,8 @@ def main():
         s = f'    {{k="{e["k"]}",m="{e["map"]}",x={a.loc[0]:.0f},y={a.loc[1]:.0f},z={a.loc[2]:.0f},g={q(a.guids)}'
         if X.category(game, a) == "lizard":
             s += f',w="{a.map}.{a.map}:PersistentLevel.{a.name}"'
+        if e["k"] == "door" and not e["switches"] and X.is_true(a.prop("OneSided")):
+            s += f',u="{a.map}.{a.map}:PersistentLevel.{a.name}"'
         if e["later"]:
             s += ",l=true"
         if "/WeaponXPOrb/" in a.class_pkg:
