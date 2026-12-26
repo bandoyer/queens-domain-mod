@@ -56,6 +56,45 @@ eq(cf:target({ X = 0, Y = -5000, Z = 0 }, "A", on, 100, {}, t).g[1], "unknown", 
 eq(Finds.bearing({ x = 100, y = 0 }, at, 0), 0, "ahead"); eq(Finds.bearing({ x = 0, y = 100 }, at, 0), 90, "right")
 eq(Finds.bearing({ x = 100, y = 0 }, at, 90), -90, "left after turning right"); eq(math.abs(Finds.bearing({ x = -100, y = 0 }, at, 360)), 180, "behind")
 
+-- locked gates: 1 is behind a gate with two keys, 2 behind another gate further in
+local gw = { sections = { A = { name = "A" } }, finds = {
+    { k = "upgrade", m = "A", x = 500, y = 0, z = 0, g = { "u" }, r = 1 }, { k = "coin", m = "A", x = 600, y = 0, z = 0, g = { "c" }, r = 2 },
+    { k = "gear", m = "A", x = 5000, y = 0, z = 0, g = { "open" } },
+}, gates = { { t = { 0, 1 }, g = { "gate" }, s = { { "k1" }, { "k2" } }, n = 2 }, { t = { 1, 2 }, g = { "inner" } } } }
+local gf = Finds.new(gw, types); on = cfg.compass
+local function first(got) gf:update(got); local x = gf:target(at, "A", on, 100, {}); return x and x.g[1] end
+eq(first({}), "open", "nothing behind a locked gate"); eq(gf.count.A.left, 1, "left"); eq(gf.count.A.later, 2, "for later")
+local _, l8r = gf:around(at, cfg); eq(l8r, 2, "later around")
+eq(first({ k1 = true }), "open", "one key is not enough"); eq(first({ k1 = true, k2 = true }), "u", "both keys"); eq(gf.count.A.later, 1, "inner gate still shut")
+eq(first({ gate = true }), "u", "the gate itself is saved"); first({ inner = true }); eq(gf.count.A.later, 2, "the inner gate alone opens nothing")
+first({ gate = true, inner = true }); eq(gf.count.A.later, 0, "all open")
+first({ c = true }); eq(gf.count.A.later, 1, "taken from there, so that space is open")
+first({}); eq(gf:shut_near(at, 10), gw.finds[1], "nearest shut find"); eq(gf:shut_near(at, 3), nil, "none that near")
+eq(gf:found_way(gw.finds[1]), true, "walked in"); eq(gf:found_way(gw.finds[3]), false, "never shut"); first({}); eq(gf:later(gw.finds[1]), false, "stays open"); eq(gf:shut_near(at, 10), gw.finds[2], "the inner one is still shut")
+
+-- walls: a flat world of boxes. clear() samples the line.
+local Reach = require("reach")
+local function world_of(walls) return function(a, b)
+    for i = 0, 40 do
+        local t = i / 40; local x, y, z = a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t
+        if z < 0 or z > 400 then return false end
+        for _, w in ipairs(walls) do if x > w[1] and x < w[2] and y > w[3] and y < w[4] then return false end end
+    end
+    return true
+end end
+local function walk(walls, find, steps)
+    local r, n = Reach.new({ X = 0, Y = 0, Z = 90 }, find, cfg.detour_m, steps or 400), 0
+    while true do
+        n = n + 1; local a = r:run(3, world_of(walls)); if a ~= nil then return a, n end
+        assert(n < 400, "never ends")
+    end
+end
+local spot = { x = 700, y = 0, z = 0 }
+local ok, n = walk({}, spot); eq(ok, true, "open floor"); assert(n < 6, "open floor is quick")
+eq(walk({ { 300, 330, -3000, 3000 } }, spot), false, "another room"); eq(walk({ { 300, 330, -3000, 150 } }, spot), true, "round a corner")
+eq(walk({ { 300, 330, -3000, 1500 } }, spot), false, "too long a way round")
+eq(walk({ { 400, 1000, -300, -200 }, { 400, 1000, 200, 300 }, { 400, 430, -300, 300 }, { 970, 1000, -300, 300 } }, spot), false, "sealed cell")
+
 local Choices = require("choices"); local file = os.tmpname(); os.remove(file)
 eq(Choices.load(file, cfg.compass).coin, false, "defaults without a file")
 local mine = Choices.load(file, cfg.compass); mine.coin, mine.door = true, false; assert(Choices.save(file, mine))
@@ -67,8 +106,13 @@ local real = Finds.new(data, types); local all, ids = {}, 0
 for _, d in ipairs(data.finds) do for _, g in ipairs(d.g) do all[g] = true; ids = ids + 1 end end
 for _, d in ipairs(data.finds) do
     for _, s in ipairs(d.s or {}) do for _, g in ipairs(s) do all[g] = true end end
+    assert(not d.r or d.r > 0, "space")
     assert(types[d.k] ~= nil, "unknown type " .. d.k); assert(data.sections[d.m], "unknown section " .. d.m)
 end
 real:update(all)
 for m, c in pairs(real.count) do eq(c.left + c.later, 0, "all found in " .. m) end
-print("ok, " .. #data.finds .. " finds, " .. ids .. " save IDs")
+local shut = 0; real:update({}); for _, d in ipairs(data.finds) do if real:later(d) and not d.l then shut = shut + 1 end end
+assert(shut > 0, "no finds behind locked gates"); local open = {}
+for _, g in ipairs(data.gates) do for _, i in ipairs(g.g) do open[i] = true end; assert(#g.t > 1) end
+real:update(open); for _, d in ipairs(data.finds) do eq(real:later(d), d.l or false, "every gate opens") end
+print(shut .. " finds behind locked gates"); print("ok, " .. #data.finds .. " finds, " .. ids .. " save IDs")

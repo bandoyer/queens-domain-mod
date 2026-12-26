@@ -22,8 +22,9 @@ It starts with the compass. `H` cycles compass, nothing, small panel, detailed p
 ![Marker, glow and legend](docs/compass.png)
 
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
-- The color is the type. Within 10 m the marker becomes a glow, and the last bit is up to you. A small tick means more than 4 m above or below.
-- No marker means nothing of those types is left within reach, apart from finds for later.
+- The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
+- Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
+- No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
 - `L` opens the legend. Up, Down and Enter turn types on and off. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder and only change the compass, not the panel or "Area cleared".
 - A chest or crate counts when something in it is of a type that is on. For 20 chests the data does not say what is inside; the compass points to those too.
@@ -34,21 +35,23 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
-- "For later" is the game's own tag for finds that are meant to be reached later. They are kept out of "left".
+- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "left", and the compass ignores them.
+- `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
+- Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. Secret doors always glow, because they are a wall themselves.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
 
 ### What it leaves out
 
 - Enemy drops, shop stock, notes, empty crates, and secret walls the game does not count (ordinary gates and puzzle doors).
 - 100 shimmer coins that belong to a quest fountain.
-- Distance ignores walls, so something near may be in the next room. Finds more than 12 m above or below are not "around you".
-- "Left" includes finds that need a key, a puzzle or a fight first, unless the game tags them for later.
+- The panel ignores walls, so something near may be in the next room. Finds more than 12 m above or below are not "around you".
+- "Left" still includes finds that need a puzzle, a fight or a longer way round first, unless a locked gate closes them off or the game tags them for later.
 
 ### Changing it
 
-- `finds.lua` counts and picks the compass target, `panel.lua` and `compass.lua` draw with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
+- `finds.lua` counts, knows the gates and picks the compass target, `reach.lua` checks for walls, `panel.lua` and `compass.lua` draw with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
-- After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`.
+- After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
 - `tools/dev/` drives the test copy: `redeploy.sh out.png` starts it, without key presses, with this repo's mod, `con.sh file.lua` runs Lua in the live game, `snap.sh out.png` takes the game's own screenshot, `keys.sh h l` presses keys (only when the test window has focus), `twin.lua` loads a second copy of the mod whose keys can be called from the console (`K.H()`), and `audit.lua` compares the data with the live world.
 
@@ -70,6 +73,14 @@ Compass, in the test copy on 2026-12-23:
 - Pausing or going to the title screen closed the legend and freed the camera. Loading the save again worked.
 - Sharp at 900p and 4K. The marker costs about 0.13 ms per frame.
 - 12 minutes with a jump every 1.5 seconds and 4 random key actions a second, without an error or crash.
+
+Gates, walls and the brighter glow, in the test copy on 2026-12-23:
+
+- Behind a locked gate: no marker and no glow outside. Placed inside: a glow. Back outside, now counted as open: the marker, but no glow through the wall.
+- From spots 3 m away with a clear view, the wall check said "same room" for 1,086 of 1,098 finds in all sections. The rest are mostly small things on shelves; they keep the marker instead of the glow.
+- The wall check did not get through any locked gate. For the big boss door (its entrance and exit) the test was not conclusive.
+- None of the finds collected in the real save lies behind a gate the data calls locked.
+- 6.5 minutes with a jump every 1.5 seconds and 4 random key actions a second, without an error. 0.11 ms per frame on average, 4 ms at most.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 

@@ -13,6 +13,7 @@ function M.new(data, types)
         if types[f.k] then self.finds[#self.finds + 1] = f end
     end
     self.all = data.finds
+    self.gates, self.opened = data.gates or {}, {} -- opened: spaces the player turned out to be in
     self.inside = {} -- container save ID -> the finds in it
     for _, f in ipairs(data.finds) do
         for _, g in ipairs(f.i or {}) do
@@ -23,18 +24,71 @@ function M.new(data, types)
     return self
 end
 
+-- The game saves a gate, or the levers and keys that open it.
+local function isOpen(gate, got)
+    if any(gate.g, got) then return true end
+    local used = 0
+    for _, switch in ipairs(gate.s or {}) do if any(switch, got) then used = used + 1 end end
+    return gate.s ~= nil and used >= gate.n
+end
+
+-- The spaces behind locked gates that can be entered. Space 0 is the open world.
+function M:enter(got)
+    local free = { [0] = true }
+    for r in pairs(self.opened) do free[r] = true end
+    for _, f in ipairs(self.all) do
+        if f.r and any(f.g, got) then free[f.r] = true end -- something was taken there, so there is a way in
+    end
+    local more = true
+    while more do
+        more = false
+        for _, gate in ipairs(self.gates) do
+            if isOpen(gate, got) then
+                local touched = false
+                for _, r in ipairs(gate.t) do touched = touched or free[r] end
+                for _, r in ipairs(gate.t) do
+                    if touched and not free[r] then free[r], more = true, true end
+                end
+            end
+        end
+    end
+    self.free = free
+end
+
+-- Something to come back for: the game says so itself, or it is behind a gate that is still locked.
+function M:later(f) return f.l or (f.r ~= nil and not self.free[f.r]) end
+
+-- The player can walk up to this find, so its space is open after all. Returns true when that is news.
+function M:found_way(f)
+    if not f.r or self.free[f.r] then return false end
+    self.opened[f.r] = true
+    return true
+end
+
+-- The nearest find left behind a locked gate, if it is this close.
+function M:shut_near(p, metres)
+    local best, bestD = nil, metres
+    for _, f in ipairs(self.left) do
+        if f.r and not self.free[f.r] then
+            local d = M.distance(f, p)
+            if d <= bestD then best, bestD = f, d end
+        end
+    end
+    return best
+end
+
 -- The compass row a find belongs to.
 local function row(f) return f.o and "orb" or f.k == "crate" and "chest" or f.k end
 
 -- A chest or crate is worth pointing at when something in it is, or when the data does not say what is in it.
 function M:wanted(f, on)
-    if f.l or not on[row(f)] then return false end
+    if self:later(f) or not on[row(f)] then return false end
     if f.k ~= "chest" and f.k ~= "crate" then return true end
     local known = false
     for _, g in ipairs(f.g) do
         for _, c in ipairs(self.inside[g] or {}) do
             known = true
-            if not c.l and on[row(c)] then return true end
+            if not self:later(c) and on[row(c)] then return true end
         end
     end
     return not known
@@ -62,6 +116,7 @@ end
 -- got: set of save IDs that are done. Works out the state of every find once per save change.
 function M:update(got)
     self.left, self.count = {}, {}
+    self:enter(got)
     for m in pairs(self.sections) do self.count[m] = { found = 0, left = 0, later = 0, kinds = {} } end
     for _, f in ipairs(self.finds) do
         local c = self.count[f.m]
@@ -76,7 +131,7 @@ function M:update(got)
         elseif not f.i or any(f.i, got) then
             -- things still inside a closed chest or crate are covered by the container
             self.left[#self.left + 1] = f
-            if f.l then
+            if self:later(f) then
                 c.later = c.later + 1
             else
                 c.left = c.left + 1
@@ -113,7 +168,7 @@ function M:around(p, cfg)
     for _, f in ipairs(self.left) do
         local d = dist(f, p)
         if d <= cfg.around_m and math.abs(f.z - p.Z) <= cfg.floor_m * 100 then
-            if f.l then
+            if self:later(f) then
                 later = later + 1
             else
                 local r = by[f.k]
