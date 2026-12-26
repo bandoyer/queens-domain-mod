@@ -79,12 +79,29 @@ function M:shut_near(p, metres)
     return best
 end
 
+-- A one-way secret door only counts as near while the player can walk up to the side it opens from (self.door).
+-- From anywhere else it is just a wall.
+local function shut(self, f) return f.u ~= nil and f ~= self.door end
+
+-- The nearest one-way door left within this distance for which opens(f) holds.
+function M:door_near(p, metres, opens)
+    local best, bestD = nil, metres
+    for _, f in ipairs(self.left) do
+        if f.u and not self:later(f) then
+            local d = M.distance(f, p)
+            if d <= bestD and opens(f) then best, bestD = f, d end
+        end
+    end
+    return best
+end
+
 -- The compass row a find belongs to.
 local function row(f) return f.o and "orb" or f.k == "crate" and "chest" or f.k end
 
 -- A chest or crate is worth pointing at when something in it is, or when the data does not say what is in it.
 function M:wanted(f, on)
-    if self:later(f) or not on[row(f)] then return false end
+    if self:later(f) or not on[row(f)] or shut(self, f) then return false end
+    if f.s then return false end -- opened by switches somewhere else, not at the door
     if f.k ~= "chest" and f.k ~= "crate" then return true end
     local known = false
     for _, g in ipairs(f.g) do
@@ -175,7 +192,7 @@ function M:around(p, cfg)
     local by, rows, later = {}, {}, 0
     for _, f in ipairs(self.left) do
         local d = dist(f, p)
-        if d <= cfg.around_m and math.abs(f.z - p.Z) <= cfg.floor_m * 100 then
+        if d <= cfg.around_m and not shut(self, f) and math.abs(f.z - p.Z) <= cfg.floor_m * 100 then
             if self:later(f) then
                 later = later + 1
             else

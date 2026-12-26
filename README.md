@@ -24,7 +24,9 @@ It starts with the compass. `H` cycles compass, nothing, small panel, detailed p
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
 - The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
 - Star Lizards run away and can fall off ledges. The marker and the panel follow the living one. Until the game has spawned it, they show its home.
-- Close but no glow means there is a wall in between, or a secret door that only opens from its other side: the marker keeps pointing, but the way in is somewhere else.
+- Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
+- Most secret doors (81 of 89) open from one side only. Those get no marker from afar. They glow once you are within 10 m and can walk up to the side that opens. Until then they do count as left in the area.
+- The 4 secret doors that only open with levers elsewhere are never pointed at.
 - No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
 - `L` opens the legend. Up, Down and Enter turn types on and off. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder and only change the compass, not the panel or "Area cleared".
@@ -38,7 +40,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
 - "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "left", and the compass ignores them.
 - `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
-- Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. A secret door is a wall itself, so there the side counts: most (81 of 89) open from one side only, and glow only on that side.
+- Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. For a one-way secret door it feels its way to the spot in front of the side that opens; the door itself says which side the player is on.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
 
 ### What it leaves out
@@ -54,6 +56,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
 - After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
+- Start the test copy only through `tools/dev/no-steam.sh`. Connected to Steam, moving the player around unlocks achievements on the real account. Without Steam the saves are in `SaveGames/` itself, not in the folder with the Steam ID.
 - `tools/dev/` drives the test copy: `redeploy.sh out.png` starts it, without key presses, with this repo's mod, `con.sh file.lua` runs Lua in the live game, `snap.sh out.png` takes the game's own screenshot, `keys.sh h l` presses keys (only when the test window has focus), `twin.lua` loads a second copy of the mod whose keys can be called from the console (`K.H()`), and `audit.lua` compares the data with the live world.
 
 ### Tested
@@ -85,7 +88,7 @@ Gates, walls and the brighter glow, in the test copy on 2026-12-23:
 
 Following lizards, in the test copy on 2026-12-26: a lizard that had run off and dropped 17 m was shown below and to the side instead of glowing at its empty home. Killing it counted at once.
 
-One-way secret doors, in the test copy on 2026-12-26: at a door that only opens from inside, the outside showed the marker and the inside the glow. 2.5 minutes of stress without errors.
+One-way secret doors, in the test copy on 2026-12-26: at a door that only opens from inside, the outside showed no marker for it and the inside showed the glow, facing the door or not. For the 22 one-way doors whose area was loaded, the side they face was always the side that opens, and none of the 15 closed ones could be "walked up to" from the other side. The other 55 were not checked in the game. 2.5 minutes of stress without errors.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 

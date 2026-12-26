@@ -56,6 +56,19 @@ eq(cf:target({ X = 0, Y = -5000, Z = 0 }, "A", on, 100, {}, t).g[1], "unknown", 
 eq(Finds.bearing({ x = 100, y = 0 }, at, 0), 0, "ahead"); eq(Finds.bearing({ x = 0, y = 100 }, at, 0), 90, "right")
 eq(Finds.bearing({ x = 100, y = 0 }, at, 90), -90, "left after turning right"); eq(math.abs(Finds.bearing({ x = -100, y = 0 }, at, 360)), 180, "behind")
 
+-- one-way doors and doors opened by switches
+local dw = { sections = { A = { name = "A" } }, finds = {
+    { k = "door", m = "A", x = 300, y = 0, z = 0, g = { "wrong" }, u = "1" }, { k = "door", m = "A", x = 500, y = 0, z = 0, g = { "right" }, u = "2" },
+    { k = "door", m = "A", x = 400, y = 0, z = 0, g = { "lever" }, s = { { "x" } }, n = 1 }, { k = "gear", m = "A", x = 3000, y = 0, z = 0, g = { "gear" } },
+} }
+local df = Finds.new(dw, types); df:update({}); eq(df.count.A.left, 4, "they stay on the area's count")
+local function pick() return df:target(at, "A", cfg.compass, 100, {}).g[1] end
+eq(pick(), "gear", "no marker to a door that cannot be opened from here")
+local function opens(d) return d.u == "2" end
+eq(df:door_near(at, 10, opens), dw.finds[2], "the near one on the wrong side is passed over"); eq(df:door_near(at, 4, opens), nil, "too far")
+df.door = dw.finds[2]; eq(pick(), "right", "pointed at once the player can walk up to it")
+eq(df:around(at, cfg)[1].n, 2, "around: the lever door and the reachable one"); df:update({ right = true }); eq(df:door_near(at, 10, opens), nil, "opened")
+
 -- locked gates: 1 is behind a gate with two keys, 2 behind another gate further in
 local gw = { sections = { A = { name = "A" } }, finds = {
     { k = "upgrade", m = "A", x = 500, y = 0, z = 0, g = { "u" }, r = 1 }, { k = "coin", m = "A", x = 600, y = 0, z = 0, g = { "c" }, r = 2 },
