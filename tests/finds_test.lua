@@ -95,6 +95,13 @@ eq(walk({ { 300, 330, -3000, 3000 } }, spot), false, "another room"); eq(walk({ 
 eq(walk({ { 300, 330, -3000, 1500 } }, spot), false, "too long a way round")
 eq(walk({ { 400, 1000, -300, -200 }, { 400, 1000, 200, 300 }, { 400, 430, -300, 300 }, { 970, 1000, -300, 300 } }, spot), false, "sealed cell")
 
+-- a creature takes its find along and goes back home
+local roam = Finds.new({ sections = { A = {}, B = {} }, finds = { { k = "relic", m = "A", x = 0, y = 0, z = 0, g = { "L" }, w = "home" }, { k = "relic", m = "B", x = 5000, y = 0, z = 0, g = { "M" } } } }, types)
+local lizard = roam.creatures[1]; eq(#roam.creatures, 1, "creatures"); roam:update({})
+Finds.move(lizard, { X = 4000, Y = 300, Z = -200 }); eq(lizard.x, 4000, "moved"); eq(roam:section({ X = 100, Y = 0, Z = 0 }), "A", "its section stays")
+eq(roam:target({ X = 4000, Y = 300, Z = 0 }, "A", { relic = true }, 10, {}), lizard, "the compass follows")
+Finds.move(lizard, { X = 4100, Y = 300, Z = -200 }); Finds.move(lizard, nil); eq(lizard.x, 0, "back home"); eq(lizard.z, 0, "back home")
+
 local Choices = require("choices"); local file = os.tmpname(); os.remove(file)
 eq(Choices.load(file, cfg.compass).coin, false, "defaults without a file")
 local mine = Choices.load(file, cfg.compass); mine.coin, mine.door = true, false; assert(Choices.save(file, mine))

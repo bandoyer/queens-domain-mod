@@ -13,6 +13,8 @@ function M.new(data, types)
         if types[f.k] then self.finds[#self.finds + 1] = f end
     end
     self.all = data.finds
+    self.creatures = {}
+    for _, f in ipairs(self.finds) do if f.w then self.creatures[#self.creatures + 1] = f end end
     self.gates, self.opened = data.gates or {}, {} -- opened: spaces the player turned out to be in
     self.inside = {} -- container save ID -> the finds in it
     for _, f in ipairs(data.finds) do
@@ -146,6 +148,12 @@ local function dist(f, p)
 end
 M.distance = dist
 
+-- A creature walks around: its find goes along. Without a position it is back at its home.
+function M.move(f, pos)
+    f.home = f.home or { x = f.x, y = f.y, z = f.z }
+    if pos then f.x, f.y, f.z = pos.X, pos.Y, pos.Z else f.x, f.y, f.z = f.home.x, f.home.y, f.home.z end
+end
+
 -- Degrees to turn right to face the find, for someone at p looking along yaw.
 function M.bearing(f, p, yaw)
     return (math.deg(math.atan(f.y - p.Y, f.x - p.X)) - yaw + 180) % 360 - 180
@@ -156,7 +164,7 @@ function M:section(p, floor)
     if floor and self.sections[floor] then return floor end
     local best, bestD
     for _, f in ipairs(self.all) do
-        local d = dist(f, p)
+        local d = dist(f.home or f, p)
         if not bestD or d < bestD then best, bestD = f.m, d end
     end
     return best

@@ -23,6 +23,7 @@ It starts with the compass. `H` cycles compass, nothing, small panel, detailed p
 
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
 - The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
+- Star Lizards run away and can fall off ledges. The marker and the panel follow the living one. Until the game has spawned it, they show its home.
 - Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
 - No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
@@ -81,6 +82,8 @@ Gates, walls and the brighter glow, in the test copy on 2026-12-23:
 - The wall check did not get through any locked gate. For the big boss door (its entrance and exit) the test was not conclusive.
 - None of the finds collected in the real save lies behind a gate the data calls locked.
 - 6.5 minutes with a jump every 1.5 seconds and 4 random key actions a second, without an error. 0.11 ms per frame on average, 4 ms at most.
+
+Following lizards, in the test copy on 2026-12-26: a lizard that had run off and dropped 17 m was shown below and to the side instead of glowing at its empty home. Killing it counted at once.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 

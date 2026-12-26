@@ -94,16 +94,31 @@ local function clear(a, b, width)
     return not system:LineTraceSingleByProfile(me, from, to, PERSON, false, NOBODY, 0, {}, true, BLACK, BLACK, 0)
 end
 
--- Is a find in the same space as the player? Worked out bit by bit over several frames, again when the player has moved.
--- Keeps the last answer until there is a new one. s: { find, at, search, same }
+-- Creatures run away. Their home in the level knows where the living one is. Killed counts as found right away.
+local MAPS, HALF_HEIGHT = "/Game/RuinsLevel/Maps/", 46
+local function track(f)
+    local home = StaticFindObject(MAPS .. f.w)
+    if home and home:IsValid() then
+        local creature = home.CurrentManagedEnemy
+        if creature:IsValid() then
+            local at = creature:K2_GetActorLocation()
+            return finds.move(f, { X = at.X, Y = at.Y, Z = at.Z - HALF_HEIGHT })
+        end
+    end
+    finds.move(f, nil)
+end
+
+-- Is a find in the same space as the player? Worked out bit by bit over several frames, again when one of them has moved.
+-- Keeps the last answer until there is a new one. s: { find, at, to, search, same }
 local SEARCH_STEPS, STEPS_PER_FRAME = 400, 3
 local function sameSpace(s, f, p)
     if f ~= s.find then s.find, s.at, s.search, s.same = f, nil, nil, false end
     if not f then return false end
     if f.k == "door" then return true end -- a secret door is a wall itself
-    if not s.search and not (s.at and finds.distance({ x = s.at.X, y = s.at.Y, z = s.at.Z }, p) <= 1) then
-        s.at = { X = p.X, Y = p.Y, Z = p.Z }
-        s.search = reach.new(s.at, f, cfg.detour_m, SEARCH_STEPS)
+    if not s.search and not (s.at and finds.distance({ x = s.at.X, y = s.at.Y, z = s.at.Z }, p) <= 1
+                             and finds.distance(f, s.to) <= 1) then
+        s.at, s.to = { X = p.X, Y = p.Y, Z = p.Z }, { X = f.x, Y = f.y, Z = f.z }
+        s.search = reach.new(s.at, { x = f.x, y = f.y, z = f.z }, cfg.detour_m, SEARCH_STEPS)
     end
     if s.search then
         local answer = s.search:run(STEPS_PER_FRAME, clear)
@@ -126,6 +141,7 @@ end
 local targetSpace = {}
 local function mark(p)
     if not target then return compass.mark(nil, cfg) end
+    if target.w then track(target) end
     local d, dz = finds.distance(target, p), (target.z - p.Z) / 100
     local close = d <= cfg.glow_m + (glow and 2 or 0) -- a little slack, so it does not flicker at the edge
     glow = sameSpace(targetSpace, close and target or nil, p)
@@ -169,6 +185,7 @@ local function look()
     local p = me:K2_GetActorLocation()
     local m = currentSection(p, floorMap(me))
     local c, s = finds.count[m], finds.sections[m]
+    for _, f in ipairs(finds.creatures) do track(f) end
     local rows, laterNear = finds:around(p, cfg)
     doubt = finds:shut_near(p, cfg.glow_m)
 
