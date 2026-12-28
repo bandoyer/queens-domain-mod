@@ -13,5 +13,5 @@ package.path = "mods/SecretSense/Scripts/?.lua;" .. package.path
 local finds = require("finds").new(require("data"), dofile("mods/SecretSense/Scripts/config.lua").types)
 finds:update({}); local total, all = 0, 0
 for name, k in pairs(left.count(finds, left.assign(finds.finds, crystals))) do assert(crystals[name], name); total = total + k end
-for _, s in pairs(finds.count) do all = all + s.left end
+for _, f in ipairs(finds.left) do if not finds:later(f) then all = all + 1 end end
 eq(total, all, "every find belongs to one crystal"); print("ok, " .. total .. " finds around the crystals")
