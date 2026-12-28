@@ -1,6 +1,6 @@
 # Queen's Domain mods
 
-A personal, unofficial mod for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. It contains no game files. Spoiler warning: `data.lua` lists where every find is, without names.
+Personal, unofficial mods for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. They contain no game files. Spoiler warning: `data.lua` lists where every find is, without names.
 
 ## SecretSense
 
@@ -52,7 +52,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 ### Changing it
 
-- `finds.lua` counts, knows the gates and picks the compass target, `reach.lua` checks for walls, `panel.lua` and `compass.lua` draw with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
+- `finds.lua` counts, knows the gates and picks the compass target, `reach.lua` checks for walls, `panel.lua` and `compass.lua` draw with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
 - After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
@@ -112,6 +112,23 @@ The game only saves at crystals, and dying takes you back to that save. This sma
 
 Tested in the test copy on 2026-12-26: a death with 30 health brought back all 260 finds and actions at the crystal with full health; the kept copy was identical to the crystal save; nothing was saved in a blocked zone; more than 5 minutes of jumping around and random keys with 8 autosaves and no errors. The deaths were made by calling the same steps as the game over screen. Not tested: boss fights.
 
+## Travel
+
+The crystals have no fast travel for most of the game. This small separate mod adds a Travel button to every crystal's menu, above Leave. It opens the travel screen the game already has. The idea comes from [Monument Fast Travel](https://www.nexusmods.com/queensdomain/mods/155); the code is our own.
+
+![The list of crystals](docs/travel.png)
+
+- You can only travel to crystals you have found. The button appears once you have found two. Crystals you have not found are left out of the list instead of shown as "???".
+- With SecretSense installed, each crystal shows how many finds are left around it. A find counts for the nearest crystal, in its own map section first. Without SecretSense the list has no numbers.
+- After travelling, a death brings you back to the crystal you travelled to. The game's own travel leaves that at the crystal you came from.
+- Holding Enter too long does not pick a destination by accident.
+- Where the game does not allow travel, there is no button.
+- The numbers, the hidden "???" lines, the return point and the button text can be changed in `mods/Travel/Scripts/config.lua`. To stop the mod, delete `Travel/enabled.txt`.
+
+`python3 -I tools/build_crystals.py` rebuilds `crystals.lua` after a game update. Run `lua tests/travel_test.lua` after a change.
+
+Tested in the test copy on 2026-12-27, with a copy of the real save: travelling with the keyboard; 8 random trips in a row, each arriving at the right crystal; saving after a trip and starting the game again at that crystal; opening the menu 25 times; closing the list and opening it again; holding Enter; resting first; running without SecretSense. Mouse clicks were only tested by calling the same steps. Not tested: gamepad, and places where the game forbids travel.
+
 ## Tested with
 
 Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0.
@@ -120,12 +137,12 @@ Queen's Domain 1.01.08a (Unreal Engine 4.27), Proton Experimental, UE4SS v4.0.0.
 
 1. Extract `UE4SS_v4.0.0.zip` from https://github.com/UE4SS-RE/RE-UE4SS/releases into `QueensDomain/QueensDomain/Binaries/Win64/`.
 2. In `ue4ss/Mods/mods.txt`, set the bundled mods to `0`.
-3. Copy the folders in `mods/` into `ue4ss/Mods/`. When updating, keep `SecretSense/choices.txt`.
+3. Copy the folders in `mods/` into `ue4ss/Mods/`. When updating, keep `SecretSense/choices.txt` and `AutoSave/saves/`.
 4. Set the Steam launch option: `WINEDLLOVERRIDES="dwmapi=n,b" %command%`
 
 To uninstall, delete `dwmapi.dll` and the `ue4ss` folder, then clear the launch option.
 
-The log is `ue4ss/UE4SS.log`; look for `[SecretSense]`.
+The log is `ue4ss/UE4SS.log`; look for `[SecretSense]`, `[AutoSave]` and `[Travel]`.
 
 ## Test copy
 

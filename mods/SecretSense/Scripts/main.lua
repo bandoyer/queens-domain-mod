@@ -4,6 +4,7 @@ local UEHelpers = require("UEHelpers")
 local cfg = require("config")
 local finds = require("finds").new(require("data"), cfg.types)
 local reach = require("reach")
+local save = require("save")
 local ui = require("ui")
 local panel = require("panel")
 local compass = require("compass")
@@ -17,10 +18,6 @@ local mode = cfg.start
 local CHOICES = debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/../choices.txt"
 local on = choices.load(CHOICES, cfg.compass) -- types the compass points at
 
-local function id(g)
-    return string.format("%08X%08X%08X%08X", g.A & 0xFFFFFFFF, g.B & 0xFFFFFFFF, g.C & 0xFFFFFFFF, g.D & 0xFFFFFFFF)
-end
-
 -- The game keeps what is done as save IDs in the running save. Read again only when one was added.
 local slotName, slotCount, taken
 local function readSave()
@@ -28,8 +25,7 @@ local function readSave()
     if not slot:IsValid() then return false end
     local states, name = slot.SavableActorStates, slot:GetFullName()
     if name == slotName and #states == slotCount then return true end
-    local got = {}
-    states:ForEach(function(k, v) if v:get() ~= 0 then got[id(k:get())] = true end end)
+    local got = save.taken(slot)
     if name ~= slotName then finds.opened = {} end
     finds:update(got)
     slotName, slotCount, taken = name, #states, got
