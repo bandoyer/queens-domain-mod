@@ -12,7 +12,7 @@ local utils = StaticFindObject("/Script/QueensDomain.Default__BlueprintUtils")
 -- Only while really playing: not in menus, a locked arena or a no-save zone, and not in mid-air.
 local function canSave(me, game, slot)
     if statics:IsGamePaused(me) or UEHelpers.GetPlayerController().bShowMouseCursor then return false end
-    if me.IsDead or me.Health <= 0 or me.Resting or me.Teleporting or me.ActivelyResettingFromDeathPit then return false end
+    if me.IsDead or me.Health <= 0 or me.Resting or me.Teleporting or me.QuickTeleporting or me.ActivelyResettingFromDeathPit then return false end
     if not me.LoadingScreenIsFinished or me.CharacterMovement:IsFalling() then return false end
     if game.SuspendIsBlocked > 0 or slot.CurrentLockInID:ToString() ~= "None" then return false end
     return slot.HasEverSaved
