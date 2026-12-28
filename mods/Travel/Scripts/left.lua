@@ -18,13 +18,20 @@ function M.assign(finds, crystals)
     return of
 end
 
--- Counts what is left per crystal. finds: a SecretSense finds object, after update().
-function M.count(finds, of)
-    local n = {}
+-- Counts what is worth finding per crystal, and what is for later, of the types that are on.
+-- finds: a SecretSense finds object, after update().
+function M.count(finds, of, on)
+    local n = { now = {}, later = {} }
     for _, f in ipairs(finds.left) do
-        if not finds:later(f) then n[of[f]] = (n[of[f]] or 0) + 1 end
+        local when = finds:worth(f, on)
+        if when then n[when][of[f]] = (n[when][of[f]] or 0) + 1 end
     end
     return n
+end
+
+function M.words(n, name)
+    if n.now[name] then return n.now[name] .. " left" end
+    return n.later[name] and "done for now" or "done"
 end
 
 return M

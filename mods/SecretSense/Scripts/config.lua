@@ -19,7 +19,7 @@ return {
     compass = { door = true, upgrade = true, gear = true, relic = true, chest = true, key = true,
                 orb = false, supply = false, coin = false },
 
-    -- What to look for. Set a type to false to ignore it everywhere, also in the Travel list.
+    -- What to look for. Set a type to false to ignore it everywhere, also in the Travel mod.
     types = {
         door = true,     -- secret doors
         chest = true,

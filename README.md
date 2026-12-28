@@ -119,7 +119,7 @@ The crystals have no fast travel for most of the game. This small separate mod a
 ![The list of crystals](docs/travel.png)
 
 - You can only travel to crystals you have found. The button appears once you have found two. Crystals you have not found are left out of the list instead of shown as "???".
-- With SecretSense installed, each crystal shows how many finds are left around it. A find counts for the nearest crystal, in its own map section first. Without SecretSense the list has no numbers.
+- With SecretSense installed, each crystal shows how many finds are worth finding around it, or "done for now" or "done". Like the verdict it counts the types that are on in the legend (`L`). A find counts for the nearest crystal, in its own map section first. Without SecretSense the list has no numbers.
 - After travelling, a death brings you back to the crystal you travelled to. The game's own travel leaves that at the crystal you came from.
 - Holding Enter too long does not pick a destination by accident.
 - Where the game does not allow travel, there is no button.
@@ -128,6 +128,8 @@ The crystals have no fast travel for most of the game. This small separate mod a
 `python3 -I tools/build_crystals.py` rebuilds `crystals.lua` after a game update. Run `lua tests/travel_test.lua` after a change.
 
 Tested in the test copy on 2026-12-27, with a copy of the real save: travelling with the keyboard; 8 random trips in a row, each arriving at the right crystal; saving after a trip and starting the game again at that crystal; opening the menu 25 times; closing the list and opening it again; holding Enter; resting first; running without SecretSense. Mouse clicks were only tested by calling the same steps. Not tested: gamepad, and places where the game forbids travel.
+
+The numbers following the legend, in the test copy on 2026-12-28: all seven found crystals showed the expected number, and turning a type off changed them the next time the list opened.
 
 ## Tested with
 
