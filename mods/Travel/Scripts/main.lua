@@ -100,6 +100,7 @@ local function dress(ui, me, slot)
     local known, counts = visited(slot), nil
     if finds then
         finds:update(save.taken(slot))
+        finds:carry(save.carried(slot))
         counts = left.count(finds, belongs, chosen()) -- read again each time: the legend may have changed
     end
     local here = crystalHere(me, 5)

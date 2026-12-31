@@ -102,6 +102,18 @@ first({ c = true }); eq(later(gf, "A"), 1, "taken from there, so that space is o
 first({}); eq(gf:shut_near(at, 10), gw.finds[1], "nearest shut find"); eq(gf:shut_near(at, 3), nil, "none that near")
 eq(gf:found_way(gw.finds[1]), true, "walked in"); eq(gf:found_way(gw.finds[3]), false, "never shut"); first({}); eq(gf:later(gw.finds[1]), false, "stays open"); eq(gf:shut_near(at, 10), gw.finds[2], "the inner one is still shut")
 
+-- locked chests: for later until the player carries the key, and again when it is used up on another chest
+local kw = { sections = { A = { name = "A" } }, finds = {
+    { k = "chest", m = "A", x = 200, y = 0, z = 0, g = { "locked" }, c = "Key_1" }, { k = "gear", m = "A", x = 200, y = 0, z = 0, g = { "g1" }, i = { "locked" } },
+    { k = "chest", m = "A", x = 400, y = 0, z = 0, g = { "twin" }, c = "Key_1" }, { k = "gear", m = "A", x = 3000, y = 0, z = 0, g = { "open" } },
+} }
+local kf = Finds.new(kw, types); on = cfg.compass; kf:update({})
+local function near() return kf:target(at, "A", on, 100, {}).g[1] end
+eq(near(), "open", "no marker to a chest without its key"); eq(left(kf, "A"), 1, "not worth finding yet"); eq(later(kf, "A"), 2, "for later")
+eq(kf:verdict("A", on).rows.chest, nil, "not in the legend's count"); kf:carry({ Key_2 = true }); eq(near(), "open", "another key")
+kf:carry({ Key_1 = true }); eq(near(), "locked", "the key opens it"); eq(later(kf, "A"), 0, "both can be opened")
+kf:update({ locked = true }); kf:carry({}); eq(kf:verdict("A", on).rows.gear, 2, "what is in the open chest counts"); eq(later(kf, "A"), 1, "the key is used up")
+
 -- walls: a flat world of boxes. clear() samples the line.
 local Reach = require("reach")
 local function world_of(walls) return function(a, b)
@@ -148,7 +160,10 @@ for _, d in ipairs(data.finds) do
 end
 real:update(all)
 eq(#real.left, 0, "all found"); for m in pairs(data.sections) do eq(Finds.words(real:verdict(m, every)), "Done here", "all found in " .. m) end
-local shut = 0; real:update({}); for _, d in ipairs(data.finds) do if real:later(d) and not d.l then shut = shut + 1 end end
+local locked, keys = 0, {}; for _, d in ipairs(data.finds) do if d.c then eq(d.k, "chest", "only chests ask for a key"); locked = locked + 1; keys[d.c] = true end end
+eq(locked, 9, "locked chests in the game")
+real:update({}); for _, d in ipairs(data.finds) do if d.c then eq(real:later(d), true, "locked without its key") end end; real:carry(keys)
+local shut = 0; for _, d in ipairs(data.finds) do if real:later(d) and not d.l then shut = shut + 1 end end
 assert(shut > 0, "no finds behind locked gates"); local open = {}
 for _, g in ipairs(data.gates) do for _, i in ipairs(g.g) do open[i] = true end; assert(#g.t > 1) end
 real:update(open); for _, d in ipairs(data.finds) do eq(real:later(d), d.l or false, "every gate opens") end

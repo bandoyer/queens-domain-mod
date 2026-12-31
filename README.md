@@ -1,6 +1,6 @@
 # Queen's Domain mods
 
-Personal, unofficial mods for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. They contain no game files. Spoiler warning: `data.lua` lists where every find is, without names.
+Personal, unofficial mods for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. They contain no game files. Spoiler warning: `data.lua` lists where every find is, without names except those of the five keys that open locked chests.
 
 ## SecretSense
 
@@ -25,10 +25,11 @@ It counts the types that are on in the legend. A chest or crate counts when some
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
 - The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
 - Star Lizards run away and can fall off ledges. The marker follows the living one. Until the game has spawned it, they show its home.
+- If a glow seems wrong, look for the last `glow:` line in `ue4ss/UE4SS.log`: it says what type of find it was for, where, and how far away.
 - Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
 - Most secret doors (81 of 89) open from one side only. Those get no marker from afar. They glow once you are within 10 m and can walk up to the side that opens. Until then they do count in the verdict.
 - The 4 secret doors that only open with levers elsewhere are never pointed at.
-- No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
+- No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked, and locked chests you do not have the key for, count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
 - `L` opens the legend: how many finds of each type are left in this area for now. Up, Down and Enter turn types on and off, for both the compass and the verdict. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder.
 - For 20 chests the data does not say what is inside; the compass points to those too. A chest that only holds things of types that are off is left out, also of the count in the legend.
@@ -39,8 +40,9 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
-- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "worth finding", and the compass ignores them. The game does not say what its tag waits for, so those finds stay "for later" until you pick them up.
+- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked and every locked chest you do not have the key for. They are kept out of "worth finding", and the compass ignores them. The game does not say what its tag waits for, so those finds stay "for later" until you pick them up.
 - `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
+- 9 chests need a key. Such a chest is "worth finding" while you carry its key. Once the key is used up, another chest for the same key goes back to "for later".
 - Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. For a one-way secret door it feels its way to the spot in front of the side that opens; the door itself says which side the player is on.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
 
@@ -89,6 +91,10 @@ Following lizards, in the test copy on 2026-12-26: a lizard that had run off and
 One-way secret doors, in the test copy on 2026-12-26: at a door that only opens from inside, the outside showed no marker for it and the inside showed the glow, facing the door or not. For the 22 one-way doors whose area was loaded, the side they face was always the side that opens, and none of the 15 closed ones could be "walked up to" from the other side. The other 55 were not checked in the game. 2.5 minutes of stress without errors.
 
 Verdict and legend counts, in the test copy on 2026-12-28, with a copy of the real save: picking up an upgrade lowered the verdict at once; it followed the player into two other areas; turning types off and on changed it, and the choices were saved; `H` hid and showed everything; pausing hid it and closed the legend; sharp at 900p and 4K. One minute with a jump every second and 4 random key actions a second, without an error. The keys were called from the console, not pressed. "Done for now" and "everything found" were only seen in `tests/`.
+
+A false glow, in the test copy on 2026-12-31, with a copy of the real save: moving from a chest to a spot 55 m away gave a steady gold glow at nothing. The game had removed a star lizard far away, and until it was cleaned up it claimed to be at 0, 0, 0, which was 3 m from the player. With the fix the same walk gave no glow, and a living lizard still did.
+
+Locked chests, on the same day: without the key the chest was for later and had no marker; with the key added to the inventory it was worth finding, got the marker and glowed up close; with the key used up it was for later again. The Travel list left it out too (checked without the key). Only tried with one of the nine chests, and by changing the inventory, not by finding or using a key.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 
