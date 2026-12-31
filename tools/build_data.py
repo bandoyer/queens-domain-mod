@@ -3,7 +3,8 @@
 
 Run again after a game update:  python3 -I tools/build_data.py [game folder]
 Needs gcc, and takes about ten minutes (most of it in rooms/, which works out what is behind locked gates).
-Only reads the game's files. Names are left out on purpose, so the data file holds no item spoilers.
+Only reads the game's files. Names are left out on purpose, so the data file holds no item spoilers,
+except the keys of the locked chests: the save only knows those by name.
 """
 import collections
 import math
@@ -155,6 +156,7 @@ def main():
            "-- o a weapon XP orb, i save IDs of the container it is in, s / n switches that open a door and how many it takes,",
            "-- w a creature that walks around, and the game object that keeps track of it,",
            "-- u a secret door that opens from one side only, and its game object,",
+           "-- c a locked chest, and the item that opens it,",
            "-- r the space it is in when that is behind a locked gate. gates: t the spaces a gate connects (0 is the open world).",
            "return {", "  sections = {"]
     for m in sections:
@@ -167,6 +169,8 @@ def main():
             s += f',w="{a.map}.{a.map}:PersistentLevel.{a.name}"'
         if e["k"] == "door" and not e["switches"] and X.is_true(a.prop("OneSided")):
             s += f',u="{a.map}.{a.map}:PersistentLevel.{a.name}"'
+        if e["k"] == "chest" and a.prop("RequiredKey"):
+            s += f',c="{str(a.prop("RequiredKey")).rsplit(".", 1)[-1]}"'
         if e["later"]:
             s += ",l=true"
         if "/WeaponXPOrb/" in a.class_pkg:

@@ -21,6 +21,7 @@ local slotName, slotCount, taken
 local function readSave()
     local slot = UEHelpers.GetEngine().GameInstance.ActiveSaveSlot
     if not slot:IsValid() then return false end
+    finds:carry(save.carried(slot))
     local states, name = slot.SavableActorStates, slot:GetFullName()
     if name == slotName and #states == slotCount then return true end
     local got = save.taken(slot)
@@ -108,12 +109,14 @@ local function frontOf(p)
 end
 
 -- Creatures run away. Their home in the level knows where the living one is. Killed counts as found right away.
+-- Far from the player the game removes the creature. Until it is cleaned up, its home still knows it, but it claims to
+-- be at 0, 0, 0: near there that gave a glow at nothing.
 local HALF_HEIGHT = 46
 local function track(f)
     local home = StaticFindObject(MAPS .. f.w)
     if home and home:IsValid() then
         local creature = home.CurrentManagedEnemy
-        if creature:IsValid() then
+        if creature:IsValid() and not creature.bActorIsBeingDestroyed then
             local at = creature:K2_GetActorLocation()
             return finds.move(f, { X = at.X, Y = at.Y, Z = at.Z - HALF_HEIGHT })
         end
@@ -156,7 +159,7 @@ local function aim(p, m)
     target, targetRow = f, row
 end
 
-local targetSpace = {}
+local targetSpace, told = {}, nil
 local function mark(p)
     if not target or (target.u and target ~= finds.door) then return compass.mark(nil, cfg) end
     if target.w then track(target) end
@@ -165,6 +168,10 @@ local function mark(p)
     glow = sameSpace(targetSpace, close and target or nil, p)
     compass.mark({ kind = targetRow, glow = glow, level = dz > cfg.level_m and "above" or dz < -cfg.level_m and "below" or nil }, cfg)
     if glow then
+        if target ~= told then -- so a glow that seems wrong can be looked up afterwards
+            told = target
+            log(("glow: %s in %s at %.0f %.0f %.0f, %.1f m away"):format(target.k, target.m, target.x, target.y, target.z, d))
+        end
         compass.bright(cfg.glow_from + (1 - cfg.glow_from) * math.max(0, math.min(1, (cfg.glow_m - d) / (cfg.glow_m - 2))))
     end
     if not glow then compass.turn(finds.bearing(target, p, controller:GetControlRotation().Yaw)) end

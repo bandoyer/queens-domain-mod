@@ -16,6 +16,7 @@ function M.new(data, types)
     self.creatures = {}
     for _, f in ipairs(self.finds) do if f.w then self.creatures[#self.creatures + 1] = f end end
     self.gates, self.opened = data.gates or {}, {} -- opened: spaces the player turned out to be in
+    self.carried = {}
     self.inside = {} -- container save ID -> the finds in it
     for _, f in ipairs(data.finds) do
         for _, g in ipairs(f.i or {}) do
@@ -57,8 +58,12 @@ function M:enter(got)
     self.free = free
 end
 
--- Something to come back for: the game says so itself, or it is behind a gate that is still locked.
-function M:later(f) return f.l or (f.r ~= nil and not self.free[f.r]) end
+-- What the player carries now, item name -> true. A key is gone from it once used up, so it opens one chest at a time.
+function M:carry(items) self.carried = items end
+
+-- Something to come back for: the game says so itself, it is behind a gate that is still locked,
+-- or it is a locked chest and the player does not have the key.
+function M:later(f) return f.l or (f.r ~= nil and not self.free[f.r]) or (f.c ~= nil and not self.carried[f.c]) end
 
 -- The player can walk up to this find, so its space is open after all. Returns true when that is news.
 function M:found_way(f)
