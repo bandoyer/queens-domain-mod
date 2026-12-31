@@ -1,4 +1,4 @@
--- Drawing helpers shared by the panel and the compass. Sizes are in 1920x1080 units.
+-- Drawing helpers for the compass, the verdict and the legend. Sizes are in 1920x1080 units.
 local UEHelpers = require("UEHelpers")
 local U = {}
 

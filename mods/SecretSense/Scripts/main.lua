@@ -6,17 +6,15 @@ local finds = require("finds").new(require("data"), cfg.types)
 local reach = require("reach")
 local save = require("save")
 local ui = require("ui")
-local panel = require("panel")
 local compass = require("compass")
 local choices = require("choices")
 
 local function log(s) print("[SecretSense] " .. tostring(s) .. "\n") end
 
-local MODES = { small = "detailed", detailed = "compass", compass = "hidden", hidden = "small" }
-local mode = cfg.start
+local shown = cfg.shown
 
 local CHOICES = debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/../choices.txt"
-local on = choices.load(CHOICES, cfg.compass) -- types the compass points at
+local on = choices.load(CHOICES, cfg.compass) -- the types that count, for the compass and the verdict
 
 -- The game keeps what is done as save IDs in the running save. Read again only when one was added.
 local slotName, slotCount, taken
@@ -70,8 +68,6 @@ local function fadeWithHud()
 end
 
 local statics = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-local toast, toastUntil = nil, 0
-local wasLeft, wasSection
 
 -- The find the compass points at, and the finds skipped in this section.
 local target, targetRow, glow
@@ -183,7 +179,7 @@ local function checkDoubt(p)
 end
 
 -- The legend. While it is open the arrow keys pick a row, so the camera must not follow them.
-local legend, briefUntil, picked = nil, 0, 1
+local legend, picked = false, 1
 local held -- the player controller whose camera is paused
 local function holdCamera(hold)
     if hold and not held then
@@ -195,6 +191,7 @@ local function holdCamera(hold)
     end
 end
 
+-- Returns the section the player is in, or nil when not playing.
 local function look()
     pawn, controller, me = nil, nil, nil
     local player = UEHelpers.GetPlayer()
@@ -206,26 +203,27 @@ local function look()
     me = player
     local p = me:K2_GetActorLocation()
     local m = currentSection(p, floorMap(me))
-    local c, s = finds.count[m], finds.sections[m]
     for _, f in ipairs(finds.creatures) do track(f) end
     front = frontOf(p)
     checkDoor(p)
-    local rows, laterNear = finds:around(p, cfg)
     doubt = finds:shut_near(p, cfg.glow_m)
 
-    if m == wasSection and wasLeft > 0 and c.left == 0 then
-        toast, toastUntil = c.later > 0 and "Area cleared for now" or "Area cleared", os.clock() + cfg.cleared_seconds
-        log("cleared " .. m)
-    elseif toast and os.clock() > toastUntil then
-        toast = nil
-    end
-    wasSection, wasLeft = m, c.left
-    if mode == "compass" then
+    if shown then
         aim(p, m)
         pawn, controller = me, UEHelpers.GetPlayerController()
     end
-    return { name = s.name, part = s.part, found = c.found, left = c.left, later = c.later, kinds = c.kinds,
-             rows = rows, laterNear = laterNear, toast = toast }
+    return m
+end
+
+local function show(m)
+    if not m then
+        compass.verdict(nil, nil, nil, cfg)
+        return compass.legend(nil, picked, on, cfg)
+    end
+    local v, s = finds:verdict(m, on), finds.sections[m]
+    local line, more, done = finds.words(v)
+    compass.verdict(line, more, done, cfg)
+    compass.legend(legend and { name = s.name, part = s.part, rows = v.rows } or nil, picked, on, cfg)
 end
 
 local lastError
@@ -238,14 +236,13 @@ end
 
 local playing -- false in menus and cutscenes, where the keys do nothing
 local refresh = guarded(function()
-    local v = look()
-    playing = v ~= nil
-    if not v or mode ~= "compass" or (legend == "brief" and os.clock() > briefUntil) then legend = nil end
-    holdCamera(legend == "open")
-    panel.draw(v, mode == "compass" and "hidden" or mode, cfg)
+    local m = look()
+    playing = m ~= nil
+    legend = legend and playing and shown
+    holdCamera(legend)
+    show(shown and m or nil)
     if pawn then mark(pawn:K2_GetActorLocation()) else compass.mark(nil, cfg) end
-    compass.legend(legend, picked, on, cfg)
-    if v then fadeWithHud() end
+    if playing then fadeWithHud() end
 end)
 
 -- Every frame: fade with the game's HUD, and turn the marker with the view.
@@ -262,25 +259,22 @@ local function onKey(name, f)
     RegisterKeyBind(Key[name], function() ExecuteInGameThread(guarded(function() if playing and f() ~= false then refresh() end end)) end)
 end
 
-onKey(cfg.key, function()
-    mode, legend = MODES[mode], nil
-    if mode == "compass" then legend, briefUntil = "brief", os.clock() + cfg.legend_seconds end
-end)
+onKey(cfg.key, function() shown, legend = not shown, false end)
 onKey(cfg.legend_key, function()
-    if mode == "compass" and legend == "open" then legend = nil else mode, legend = "compass", "open" end
+    shown, legend = true, not legend
 end)
 onKey(cfg.skip_key, function()
-    if mode ~= "compass" or not target then return false end
+    if not shown or not target then return false end
     skipped[target] = true
 end)
 local function step(by) return function()
-    if legend ~= "open" then return false end
+    if not legend then return false end
     picked = (picked - 1 + by) % #compass.rows + 1
 end end
 onKey("UP_ARROW", step(-1))
 onKey("DOWN_ARROW", step(1))
 onKey("RETURN", function()
-    if legend ~= "open" then return false end
+    if not legend then return false end
     local kind = compass.rows[picked]
     on[kind] = not on[kind]
     if not choices.save(CHOICES, on) then log("could not save " .. CHOICES) end

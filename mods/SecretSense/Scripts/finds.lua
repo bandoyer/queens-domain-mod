@@ -98,19 +98,52 @@ end
 -- The compass row a find belongs to.
 local function row(f) return f.o and "orb" or f.k == "crate" and "chest" or f.k end
 
--- A chest or crate is worth pointing at when something in it is, or when the data does not say what is in it.
-function M:wanted(f, on)
-    if self:later(f) or not on[row(f)] or shut(self, f) then return false end
-    if f.s then return false end -- opened by switches somewhere else, not at the door
-    if f.k ~= "chest" and f.k ~= "crate" then return true end
-    local known = false
+-- Is a find worth finding when these types are on? "now", "later" or nil.
+-- A chest or crate is when something in it is, or when the data does not say what is in it.
+-- anyway: also when the find's own type is off.
+function M:worth(f, on, anyway)
+    if not (anyway or on[row(f)]) then return nil end
+    local when = self:later(f) and "later" or "now"
+    if f.k ~= "chest" and f.k ~= "crate" then return when end
+    local known, inside = false, nil
     for _, g in ipairs(f.g) do
         for _, c in ipairs(self.inside[g] or {}) do
             known = true
-            if not self:later(c) and on[row(c)] then return true end
+            if on[row(c)] then
+                if when == "now" and not self:later(c) then return "now" end
+                inside = "later"
+            end
         end
     end
-    return not known
+    if known then return inside end
+    return when
+end
+
+-- Can the compass point at it? Not at a door that switches somewhere else open.
+function M:wanted(f, on) return not f.s and not shut(self, f) and self:worth(f, on) == "now" end
+
+-- What is left in a section: how many now and for later of the types that are on, how many now per compass row
+-- (also the rows that are off), and whether the rest is only "small" stuff or has something "big" in it.
+local BIG = { door = true, upgrade = true, gear = true, relic = true, chest = true, key = true }
+function M:verdict(section, on)
+    local v = { now = 0, later = 0, rows = {} }
+    for _, f in ipairs(self.left) do
+        if f.m == section then
+            local r, when = row(f), self:worth(f, on)
+            if when then v[when] = v[when] + 1
+            elseif self:worth(f, BIG) then v.rest = "big"
+            else v.rest = v.rest or "small" end
+            if self:worth(f, on, true) == "now" then v.rows[r] = (v.rows[r] or 0) + 1 end
+        end
+    end
+    return v
+end
+
+-- The verdict in words: two lines, and whether it is time to move on.
+function M.words(v)
+    if v.now > 0 then return v.now .. " worth finding", v.later > 0 and "+" .. v.later .. " for later" or "", false end
+    if v.later > 0 then return "Done for now", v.later .. " for later", true end
+    return "Done here", v.rest == "big" and "the rest is switched off" or v.rest and "only small stuff left" or "everything found", true
 end
 
 -- The find the compass points at: the nearest wanted one in this section that was not skipped.
@@ -132,31 +165,19 @@ function M:target(p, section, on, reach, skipped, current)
     return best, best and row(best), passed
 end
 
--- got: set of save IDs that are done. Works out the state of every find once per save change.
+-- got: set of save IDs that are done. Works out what is left once per save change.
 function M:update(got)
-    self.left, self.count = {}, {}
+    self.left = {}
     self:enter(got)
-    for m in pairs(self.sections) do self.count[m] = { found = 0, left = 0, later = 0, kinds = {} } end
     for _, f in ipairs(self.finds) do
-        local c = self.count[f.m]
         local found = any(f.g, got)
         if not found and f.s then -- a door opened by switches saves the switches, not itself
             local used = 0
             for _, switch in ipairs(f.s) do if any(switch, got) then used = used + 1 end end
             found = used >= f.n
         end
-        if found then
-            if not f.i then c.found = c.found + 1 end
-        elseif not f.i or any(f.i, got) then
-            -- things still inside a closed chest or crate are covered by the container
-            self.left[#self.left + 1] = f
-            if self:later(f) then
-                c.later = c.later + 1
-            else
-                c.left = c.left + 1
-                c.kinds[f.k] = (c.kinds[f.k] or 0) + 1
-            end
-        end
+        -- things still inside a closed chest or crate are covered by the container
+        if not found and (not f.i or any(f.i, got)) then self.left[#self.left + 1] = f end
     end
 end
 
@@ -185,30 +206,6 @@ function M:section(p, floor)
         if not bestD or d < bestD then best, bestD = f.m, d end
     end
     return best
-end
-
--- One line per type, nearest first, and how many of the finds in reach are for later.
-function M:around(p, cfg)
-    local by, rows, later = {}, {}, 0
-    for _, f in ipairs(self.left) do
-        local d = dist(f, p)
-        if d <= cfg.around_m and not shut(self, f) and math.abs(f.z - p.Z) <= cfg.floor_m * 100 then
-            if self:later(f) then
-                later = later + 1
-            else
-                local r = by[f.k]
-                if not r then r = { kind = f.k, n = 0, d = math.huge }; by[f.k] = r; rows[#rows + 1] = r end
-                r.n = r.n + 1
-                if d < r.d then r.d, r.dz = d, (f.z - p.Z) / 100 end
-            end
-        end
-    end
-    table.sort(rows, function(a, b) return a.d < b.d end)
-    for _, r in ipairs(rows) do
-        r.range = r.d <= cfg.close_m and "close" or r.d <= cfg.near_m and "near" or "around"
-        r.level = r.dz > cfg.level_m and "above" or r.dz < -cfg.level_m and "below" or nil
-    end
-    return rows, later
 end
 
 return M

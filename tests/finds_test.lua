@@ -14,22 +14,40 @@ local types = cfg.types
 local f = Finds.new(world, types)
 local at = { X = 0, Y = 0, Z = 0 }
 
-f:update({})
-eq(f.count.A.left, 2, "closed chest hides its contents"); eq(f.count.A.later, 1, "tagged later")
-local rows, later = f:around(at, cfg)
-eq(#rows, 2, "types around"); eq(rows[1].kind, "chest", "nearest first"); eq(rows[1].range, "close", "range")
-eq(rows[2].range, "near", "door range"); eq(rows[2].level, "above", "door height"); eq(later, 1, "later around")
+-- how many are left and for later in a section, with every type on
+local every = {}; for k in pairs(cfg.compass) do every[k] = true end
+local function left(finds, m) return finds:verdict(m, every).now end
+local function later(finds, m) return finds:verdict(m, every).later end
 
-eq(#f:around({ X = 0, Y = 0, Z = 2000 }, cfg), 1, "other floors left out")
-
-f:update({ c1 = true })
-eq(f.count.A.left, 2, "contents count once the chest is open"); eq(f.count.A.kinds.supply, 1, "leftover")
-f:update({ c1 = true, s1 = true, x = true }); eq(f.count.A.left, 1, "one switch is not enough")
-f:update({ c1 = true, s1 = true, x = true, y = true }); eq(f.count.A.left, 0, "both switches open the door")
-eq(#f:around(at, cfg), 0, "nothing around"); eq(f.count.B.left, 1, "other section untouched")
+f:update({}); eq(left(f, "A"), 2, "closed chest hides its contents"); eq(later(f, "A"), 1, "tagged later")
+f:update({ c1 = true }); eq(left(f, "A"), 2, "contents count once the chest is open"); eq(f:verdict("A", every).rows.supply, 1, "leftover")
+f:update({ c1 = true, s1 = true, x = true }); eq(left(f, "A"), 1, "one switch is not enough")
+f:update({ c1 = true, s1 = true, x = true, y = true }); eq(left(f, "A"), 0, "both switches open the door"); eq(left(f, "B"), 1, "other section untouched")
 
 eq(f:section(at, "B"), "B", "floor decides"); eq(f:section(at, "terrain"), "A", "nearest decides outdoors")
-local only = Finds.new(world, { chest = true }); only:update({}); eq(only.count.A.left, 1, "ignored types")
+local only = Finds.new(world, { chest = true }); only:update({}); eq(left(only, "A"), 1, "ignored types")
+
+-- the verdict: section A has a chest with gear, one with coins, one with gear for later, an unknown one, and loose finds
+local vw = { sections = { A = { name = "A" } }, finds = {
+    { k = "chest", m = "A", x = 0, y = 0, z = 0, g = { "good" } }, { k = "gear", m = "A", x = 0, y = 0, z = 0, g = { "g1" }, i = { "good" } },
+    { k = "crate", m = "A", x = 0, y = 0, z = 0, g = { "poor" } }, { k = "coin", m = "A", x = 0, y = 0, z = 0, g = { "p1" }, i = { "poor" } },
+    { k = "chest", m = "A", x = 0, y = 0, z = 0, g = { "wait" } }, { k = "gear", m = "A", x = 0, y = 0, z = 0, g = { "w1" }, i = { "wait" }, l = true },
+    { k = "chest", m = "A", x = 0, y = 0, z = 0, g = { "unknown" } }, { k = "supply", m = "A", x = 0, y = 0, z = 0, g = { "orb" }, o = true },
+    { k = "key", m = "A", x = 0, y = 0, z = 0, g = { "key" } },
+} }
+local vf = Finds.new(vw, types)
+local function says(got, choice)
+    local set = {}; for _, g in ipairs(got) do set[g] = true end
+    vf:update(set); local v = vf:verdict("A", choice or cfg.compass); local line, more, done = Finds.words(v)
+    return line .. "/" .. more .. "/" .. tostring(done), v
+end
+local said, v = says({}); eq(said, "3 worth finding/+1 for later/false", "what is in a chest decides; unknown contents count")
+eq(v.rows.chest, 2, "chests worth opening now"); eq(v.rows.orb, 1, "types that are off are counted in their row"); eq(v.rows.coin, nil, "still in the crate")
+eq(says({ "good", "g1", "unknown", "key" }), "Done for now/1 for later/true", "only finds for later")
+eq(says({ "good", "g1", "unknown", "key", "wait", "w1" }), "Done here/only small stuff left/true", "small stuff does not hold you")
+eq(says({ "good", "g1", "unknown", "key", "wait", "w1" }, every), "2 worth finding//false", "unless it is switched on")
+eq(says({ "good", "g1", "unknown", "wait", "w1" }, { orb = false }), "Done here/the rest is switched off/true", "a key is not small stuff")
+eq(says({ "good", "g1", "poor", "p1", "unknown", "key", "wait", "w1", "orb" }), "Done here/everything found/true", "nothing left at all")
 
 -- the compass
 local cw = { sections = { A = { name = "A" }, B = { name = "B" } }, finds = {
@@ -61,13 +79,13 @@ local dw = { sections = { A = { name = "A" } }, finds = {
     { k = "door", m = "A", x = 300, y = 0, z = 0, g = { "wrong" }, u = "1" }, { k = "door", m = "A", x = 500, y = 0, z = 0, g = { "right" }, u = "2" },
     { k = "door", m = "A", x = 400, y = 0, z = 0, g = { "lever" }, s = { { "x" } }, n = 1 }, { k = "gear", m = "A", x = 3000, y = 0, z = 0, g = { "gear" } },
 } }
-local df = Finds.new(dw, types); df:update({}); eq(df.count.A.left, 4, "they stay on the area's count")
+local df = Finds.new(dw, types); df:update({}); eq(left(df, "A"), 4, "they stay on the area's count")
 local function pick() return df:target(at, "A", cfg.compass, 100, {}).g[1] end
 eq(pick(), "gear", "no marker to a door that cannot be opened from here")
 local function opens(d) return d.u == "2" end
 eq(df:door_near(at, 10, opens), dw.finds[2], "the near one on the wrong side is passed over"); eq(df:door_near(at, 4, opens), nil, "too far")
 df.door = dw.finds[2]; eq(pick(), "right", "pointed at once the player can walk up to it")
-eq(df:around(at, cfg)[1].n, 2, "around: the lever door and the reachable one"); df:update({ right = true }); eq(df:door_near(at, 10, opens), nil, "opened")
+df:update({ right = true }); eq(df:door_near(at, 10, opens), nil, "opened")
 
 -- locked gates: 1 is behind a gate with two keys, 2 behind another gate further in
 local gw = { sections = { A = { name = "A" } }, finds = {
@@ -76,12 +94,11 @@ local gw = { sections = { A = { name = "A" } }, finds = {
 }, gates = { { t = { 0, 1 }, g = { "gate" }, s = { { "k1" }, { "k2" } }, n = 2 }, { t = { 1, 2 }, g = { "inner" } } } }
 local gf = Finds.new(gw, types); on = cfg.compass
 local function first(got) gf:update(got); local x = gf:target(at, "A", on, 100, {}); return x and x.g[1] end
-eq(first({}), "open", "nothing behind a locked gate"); eq(gf.count.A.left, 1, "left"); eq(gf.count.A.later, 2, "for later")
-local _, l8r = gf:around(at, cfg); eq(l8r, 2, "later around")
-eq(first({ k1 = true }), "open", "one key is not enough"); eq(first({ k1 = true, k2 = true }), "u", "both keys"); eq(gf.count.A.later, 1, "inner gate still shut")
-eq(first({ gate = true }), "u", "the gate itself is saved"); first({ inner = true }); eq(gf.count.A.later, 2, "the inner gate alone opens nothing")
-first({ gate = true, inner = true }); eq(gf.count.A.later, 0, "all open")
-first({ c = true }); eq(gf.count.A.later, 1, "taken from there, so that space is open")
+eq(first({}), "open", "nothing behind a locked gate"); eq(left(gf, "A"), 1, "left"); eq(later(gf, "A"), 2, "for later")
+eq(first({ k1 = true }), "open", "one key is not enough"); eq(first({ k1 = true, k2 = true }), "u", "both keys"); eq(later(gf, "A"), 1, "inner gate still shut")
+eq(first({ gate = true }), "u", "the gate itself is saved"); first({ inner = true }); eq(later(gf, "A"), 2, "the inner gate alone opens nothing")
+first({ gate = true, inner = true }); eq(later(gf, "A"), 0, "all open")
+first({ c = true }); eq(later(gf, "A"), 1, "taken from there, so that space is open")
 first({}); eq(gf:shut_near(at, 10), gw.finds[1], "nearest shut find"); eq(gf:shut_near(at, 3), nil, "none that near")
 eq(gf:found_way(gw.finds[1]), true, "walked in"); eq(gf:found_way(gw.finds[3]), false, "never shut"); first({}); eq(gf:later(gw.finds[1]), false, "stays open"); eq(gf:shut_near(at, 10), gw.finds[2], "the inner one is still shut")
 
@@ -130,7 +147,7 @@ for _, d in ipairs(data.finds) do
     assert(types[d.k] ~= nil, "unknown type " .. d.k); assert(data.sections[d.m], "unknown section " .. d.m)
 end
 real:update(all)
-for m, c in pairs(real.count) do eq(c.left + c.later, 0, "all found in " .. m) end
+eq(#real.left, 0, "all found"); for m in pairs(data.sections) do eq(Finds.words(real:verdict(m, every)), "Done here", "all found in " .. m) end
 local shut = 0; real:update({}); for _, d in ipairs(data.finds) do if real:later(d) and not d.l then shut = shut + 1 end end
 assert(shut > 0, "no finds behind locked gates"); local open = {}
 for _, g in ipairs(data.gates) do for _, i in ipairs(g.g) do open[i] = true end; assert(#g.t > 1) end

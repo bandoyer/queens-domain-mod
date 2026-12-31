@@ -4,33 +4,34 @@ Personal, unofficial mods for the PC version of Queen's Domain, made for keyboar
 
 ## SecretSense
 
-Helps you find what the game barely marks, in two ways: a small panel (is anything near me, is anything left here?) and a compass marker that points to the next worthwhile find. It never shows names, and it does not change anything in the game or the save.
+Helps you find what the game barely marks. A marker on the game's compass points to the next worthwhile find, and a short verdict under it says whether to stay or move on. It never shows names, and it does not change anything in the game or the save.
 
-It starts with the compass. `H` cycles compass, nothing, small panel, detailed panel. `start` in the config sets which one you begin with. Everything fades and zooms in together with the game's own HUD.
+`H` shows or hides everything. `L` opens the legend. `N` skips to the next find. Everything fades and zooms in together with the game's own HUD, and hides with it in menus, cutscenes and photo mode.
 
-### Panel
+### Verdict
 
-![Small and detailed panel](docs/panel.png)
+Two lines under the compass about the area you are in:
 
-- Top: the area, how much of it is found, and how many finds are left. "Area cleared" means nothing is left; "Cleared for now" means only finds tagged for later remain.
-- Below the line: what is around you (40 m), nearest first. One diamond is around, two is within 15 m, three is within 5 m. "above" or "below" means more than 4 m of height difference.
-- The detailed panel adds counts by type.
-- The panel gives no direction. Both the panel and the compass hide with the game's own HUD: in menus, cutscenes and photo mode.
+- "11 worth finding, +7 for later": there is more to find here now.
+- "Done for now, 7 for later": move on and come back.
+- "Done here, only small stuff left" (or "everything found"): move on. "The rest is switched off" means something bigger is left of a type you turned off.
+
+It counts the types that are on in the legend. A chest or crate counts when something in it is of a type that is on, or when the data does not say what is inside. "Worth finding" can still need a puzzle, a fight or a longer dash first.
 
 ### Compass
 
-![Marker, glow and legend](docs/compass.png)
+![Marker, verdict and legend](docs/compass.png)
 
 - One marker on the rim of the game's own compass points to the nearest find of the types that are on, up to 100 m away in the area you are in. The top of the rim is straight ahead. It points in a straight line, through walls.
 - The color is the type. Within 10 m, in the same room or cave, the marker becomes a glow that gets brighter as you get closer. The last bit is up to you: some finds are disguised. A small tick means more than 4 m above or below.
-- Star Lizards run away and can fall off ledges. The marker and the panel follow the living one. Until the game has spawned it, they show its home.
+- Star Lizards run away and can fall off ledges. The marker follows the living one. Until the game has spawned it, they show its home.
 - Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
-- Most secret doors (81 of 89) open from one side only. Those get no marker from afar. They glow once you are within 10 m and can walk up to the side that opens. Until then they do count as left in the area.
+- Most secret doors (81 of 89) open from one side only. Those get no marker from afar. They glow once you are within 10 m and can walk up to the side that opens. Until then they do count in the verdict.
 - The 4 secret doors that only open with levers elsewhere are never pointed at.
 - No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked count as for later.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
-- `L` opens the legend. Up, Down and Enter turn types on and off. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder and only change the compass, not the panel or "Area cleared".
-- A chest or crate counts when something in it is of a type that is on. For 20 chests the data does not say what is inside; the compass points to those too.
+- `L` opens the legend: how many finds of each type are left in this area for now. Up, Down and Enter turn types on and off, for both the compass and the verdict. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder.
+- For 20 chests the data does not say what is inside; the compass points to those too. A chest that only holds things of types that are off is left out, also of the count in the legend.
 
 Settings, including which types to look for, are in `mods/SecretSense/Scripts/config.lua`.
 
@@ -38,7 +39,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
-- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "left", and the compass ignores them.
+- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked. They are kept out of "worth finding", and the compass ignores them. The game does not say what its tag waits for, so those finds stay "for later" until you pick them up.
 - `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
 - Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. For a one-way secret door it feels its way to the spot in front of the side that opens; the door itself says which side the player is on.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
@@ -47,12 +48,11 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - Enemy drops, shop stock, notes, empty crates, and secret walls the game does not count (ordinary gates and puzzle doors).
 - 100 shimmer coins that belong to a quest fountain.
-- The panel ignores walls, so something near may be in the next room. Finds more than 12 m above or below are not "around you".
-- "Left" still includes finds that need a puzzle, a fight or a longer way round first, unless a locked gate closes them off or the game tags them for later.
+- "Worth finding" still includes finds that need a puzzle, a fight or a longer way round first, unless a locked gate closes them off or the game tags them for later.
 
 ### Changing it
 
-- `finds.lua` counts, knows the gates and picks the compass target, `reach.lua` checks for walls, `panel.lua` and `compass.lua` draw with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
+- `finds.lua` counts, gives the verdict, knows the gates and picks the compass target, `reach.lua` checks for walls, `compass.lua` draws with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
 - After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
@@ -65,8 +65,6 @@ In the test copy on 2026-12-22, with a copy of the real save:
 
 - All finds in the loaded sections existed in the live world at the listed place. Collected pickups were gone.
 - Picking up an item, opening a chest, breaking a crate and taking the contents each changed the counts correctly.
-- Collecting the last two finds of a section showed "Area cleared".
-- The panel hid in the pause menu, came back afterwards, and was sharp at 900p and 4K.
 - One update takes under 1 ms, twice a second.
 - Over eight minutes of moving every 1.5 seconds without a crash, then five more on the final version. Quitting to the title and loading again also worked.
 
@@ -89,6 +87,8 @@ Gates, walls and the brighter glow, in the test copy on 2026-12-23:
 Following lizards, in the test copy on 2026-12-26: a lizard that had run off and dropped 17 m was shown below and to the side instead of glowing at its empty home. Killing it counted at once.
 
 One-way secret doors, in the test copy on 2026-12-26: at a door that only opens from inside, the outside showed no marker for it and the inside showed the glow, facing the door or not. For the 22 one-way doors whose area was loaded, the side they face was always the side that opens, and none of the 15 closed ones could be "walked up to" from the other side. The other 55 were not checked in the game. 2.5 minutes of stress without errors.
+
+Verdict and legend counts, in the test copy on 2026-12-28, with a copy of the real save: picking up an upgrade lowered the verdict at once; it followed the player into two other areas; turning types off and on changed it, and the choices were saved; `H` hid and showed everything; pausing hid it and closed the legend; sharp at 900p and 4K. One minute with a jump every second and 4 random key actions a second, without an error. The keys were called from the console, not pressed. "Done for now" and "everything found" were only seen in `tests/`.
 
 Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
 
@@ -119,7 +119,7 @@ The crystals have no fast travel for most of the game. This small separate mod a
 ![The list of crystals](docs/travel.png)
 
 - You can only travel to crystals you have found. The button appears once you have found two. Crystals you have not found are left out of the list instead of shown as "???".
-- With SecretSense installed, each crystal shows how many finds are left around it. A find counts for the nearest crystal, in its own map section first. Without SecretSense the list has no numbers.
+- With SecretSense installed, each crystal shows how many finds are worth finding around it, or "done for now" or "done". Like the verdict it counts the types that are on in the legend (`L`). A find counts for the nearest crystal, in its own map section first. Without SecretSense the list has no numbers.
 - After travelling, a death brings you back to the crystal you travelled to. The game's own travel leaves that at the crystal you came from.
 - Holding Enter too long does not pick a destination by accident.
 - Where the game does not allow travel, there is no button.
@@ -128,6 +128,8 @@ The crystals have no fast travel for most of the game. This small separate mod a
 `python3 -I tools/build_crystals.py` rebuilds `crystals.lua` after a game update. Run `lua tests/travel_test.lua` after a change.
 
 Tested in the test copy on 2026-12-27, with a copy of the real save: travelling with the keyboard; 8 random trips in a row, each arriving at the right crystal; saving after a trip and starting the game again at that crystal; opening the menu 25 times; closing the list and opening it again; holding Enter; resting first; running without SecretSense. Mouse clicks were only tested by calling the same steps. Not tested: gamepad, and places where the game forbids travel.
+
+The numbers following the legend, in the test copy on 2026-12-28: all seven found crystals showed the expected number, and turning a type off changed them the next time the list opened.
 
 ## Tested with
 

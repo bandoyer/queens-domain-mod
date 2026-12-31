@@ -14,13 +14,16 @@ local umg = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
 local function live(o) return o ~= nil and o:IsValid() end
 local function new(class, outer) return StaticConstructObject(StaticFindObject(class), outer) end
 
--- What is left around each crystal comes from the SecretSense mod. Without that mod the list just has no numbers.
-local crystals, finds, belongs, save, left = require("crystals"), nil, nil, nil, require("left")
+-- What is left around each crystal comes from the SecretSense mod, of the types that are on in its legend.
+-- Without that mod the list just has no numbers.
+local crystals, finds, belongs, save, chosen, left = require("crystals"), nil, nil, nil, nil, require("left")
 if cfg.show_left then
     local ok, err = pcall(function()
         local dir = HERE .. "/../../SecretSense/Scripts/"
         local function theirs(name) return assert(loadfile(dir .. name .. ".lua"))() end
-        finds, save = theirs("finds").new(theirs("data"), theirs("config").types), theirs("save")
+        local settings, choices = theirs("config"), theirs("choices")
+        finds, save = theirs("finds").new(theirs("data"), settings.types), theirs("save")
+        chosen = function() return choices.load(dir .. "../choices.txt", settings.compass) end
         belongs = left.assign(finds.finds, crystals)
     end)
     if not ok then finds = nil; log("no numbers in the list: " .. tostring(err)) end
@@ -97,7 +100,7 @@ local function dress(ui, me, slot)
     local known, counts = visited(slot), nil
     if finds then
         finds:update(save.taken(slot))
-        counts = left.count(finds, belongs)
+        counts = left.count(finds, belongs, chosen()) -- read again each time: the legend may have changed
     end
     local here = crystalHere(me, 5)
     here = here and here.LocationData:GetFName():ToString()
@@ -108,7 +111,7 @@ local function dress(ui, me, slot)
             if not known[name] then
                 if cfg.hide_unknown then e:SetVisibility(COLLAPSED) end
             else
-                local words = counts and crystals[name] and ((counts[name] or 0) == 0 and "all found" or counts[name] .. " left")
+                local words = counts and crystals[name] and left.words(counts, name)
                 if name == here then words = words and "here,  " .. words or "you are here" end
                 if words then note(e, words) end
             end
