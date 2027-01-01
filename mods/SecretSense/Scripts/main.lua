@@ -8,6 +8,7 @@ local save = require("save")
 local ui = require("ui")
 local compass = require("compass")
 local choices = require("choices")
+local clues = require("clues").new(require("clue_texts"))
 
 local function log(s) print("[SecretSense] " .. tostring(s) .. "\n") end
 
@@ -223,7 +224,22 @@ local function look()
     return m
 end
 
+-- The clue is about the find the compass points at. When it points at nothing: about one further away, or another area.
+local about -- the find, or nil
+local function clue(m)
+    about = nil
+    if not (pawn and m) then return nil end
+    local p, other, count = pawn:K2_GetActorLocation(), nil, nil
+    about = target
+    if not about then about, other, count = finds:ahead(p, m, on) end
+    if about then return clues:say(about, finds.distance(about, p), (about.z - p.Z) / 100) end
+    local s = other and finds.sections[other]
+    return clues:elsewhere(s and s.name .. (s.part and s.part ~= "" and ", " .. s.part or ""), count)
+end
+
 local function show(m)
+    local text, more = clue(m)
+    compass.clue(not legend and text or nil, cfg.clue_key and cfg.clue_key .. (more and " for more" or " to close"), cfg)
     if not m then
         compass.verdict(nil, nil, nil, cfg)
         return compass.legend(nil, picked, on, cfg)
@@ -275,6 +291,13 @@ onKey(cfg.skip_key, function()
     if not shown or not target then return false end
     skipped[target] = true
 end)
+if cfg.clue_key then
+    onKey(cfg.clue_key, function()
+        if not shown then return false end
+        if not (legend and clues.on) then clues:press(about) end -- one that was behind the legend only comes back
+        legend = false
+    end)
+end
 local function step(by) return function()
     if not legend then return false end
     picked = (picked - 1 + by) % #compass.rows + 1
@@ -291,4 +314,4 @@ end)
 -- Never LoopAsync: it runs Lua on a second thread that shares memory with the game thread, and that crashed the game.
 LoopInGameThreadWithDelay(500, refresh)
 LoopInGameThreadAfterFrames(1, follow)
-log("loaded, " .. #finds.finds .. " finds, keys " .. cfg.key .. " " .. cfg.legend_key .. " " .. cfg.skip_key)
+log("loaded, " .. #finds.finds .. " finds, keys " .. cfg.key .. " " .. cfg.legend_key .. " " .. cfg.skip_key .. " " .. tostring(cfg.clue_key))

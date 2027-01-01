@@ -1,4 +1,4 @@
--- The marker on the rim of the game's own compass, the verdict under it, and the legend that opens below that.
+-- The marker on the rim of the game's own compass, the verdict under it, and below that the clue or the legend.
 -- Sizes are in 1920x1080 units.
 local U = require("ui")
 local C = {}
@@ -23,7 +23,7 @@ local OFTEN = 6 -- the rows after this one are the small stuff, below a line
 local DIAL, CENTER_X, CENTER_Y = 210, 102, 102
 local W, PAD, ROW, TOP = 370, 24, 40, 80
 
-local root, dial, dialSlot, note, noteSlot, box, boxSlot, w
+local root, dial, dialSlot, note, noteSlot, hint, hintSlot, box, boxSlot, w
 C.shown = {}
 
 -- "b98aff" -> the linear color the widgets want
@@ -60,6 +60,10 @@ local function build(cfg)
     w.verdict = U.text(note, W, 0, 17, U.WHITE, 1)
     w.more = U.text(note, W, 27, 14, U.DIM, 1)
 
+    hint, hintSlot = U.corner(canvas)
+    hintSlot:SetSize({ X = W, Y = 200 })
+    w.clue = U.stack(hint, W, 0, W - 10, { { 15, U.WHITE }, { 12, U.DIM } })
+
     local h = rowTop(#rows) + ROW + 40
     box, boxSlot = U.corner(canvas)
     boxSlot:SetSize({ X = W, Y = h })
@@ -78,7 +82,7 @@ local function build(cfg)
         w.rows[i] = r
     end
     U.write(U.text(box, W / 2, h - 40, 13, U.DIM, 0.5), "Arrows and Enter, " .. cfg.legend_key .. " to close")
-    U.visible(dial, false); U.visible(note, false); U.visible(box, false)
+    U.visible(dial, false); U.visible(note, false); U.visible(hint, false); U.visible(box, false)
     root:AddToViewport(6)
     return true
 end
@@ -95,8 +99,9 @@ local function ready(cfg)
         if not k then return false end
         dialSlot:SetPosition({ X = (DIAL / 2 - CENTER_X) * k, Y = (CENTER_Y - DIAL / 2) * k })
         noteSlot:SetPosition({ X = -cfg.right * k, Y = cfg.top * k })
+        hintSlot:SetPosition({ X = -cfg.right * k, Y = cfg.legend_top * k })
         boxSlot:SetPosition({ X = -cfg.right * k, Y = cfg.legend_top * k })
-        for _, part in ipairs({ dial, note, box }) do part:SetRenderScale({ X = k, Y = k }) end
+        for _, part in ipairs({ dial, note, hint, box }) do part:SetRenderScale({ X = k, Y = k }) end
         size = { X = now.X, Y = now.Y }
     end
     return true
@@ -133,6 +138,17 @@ function C.verdict(line, more, done, cfg)
     U.visible(note, line ~= nil)
     if not line then return end
     U.write(w.verdict, line, done and U.GREEN or U.WHITE); U.write(w.more, more)
+end
+
+-- The clue, and the small line below it that says what the key does next. nil hides it.
+function C.clue(text, next, cfg)
+    if not text and not (root and root:IsValid()) then return end
+    if not ready(cfg) then return end
+    local sig = text and text .. "|" .. next or ""
+    if sig == C.shown.clue then return end
+    C.shown.clue = sig
+    U.visible(hint, text ~= nil)
+    if text then U.write(w.clue[1], text); U.write(w.clue[2], next) end
 end
 
 -- area: { name, part, rows = how many are left per row }, or nil to close the legend

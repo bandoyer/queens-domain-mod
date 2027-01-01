@@ -36,15 +36,38 @@ end
 
 local function color(widget, c) widget:SetColorAndOpacity({ SpecifiedColor = c, ColorUseRule = 0 }) end
 
-function U.text(canvas, x, y, size, c, alignX)
-    local t = StaticConstructObject(U.class("TextBlock"), canvas)
+local function label(parent, size, c)
+    local t = StaticConstructObject(U.class("TextBlock"), parent)
     local font = t.Font
     font.FontObject = U.asset(U.STYLE .. "FontStyles/Rockwell")
     font.Size = size
     t.ShadowOffset.X, t.ShadowOffset.Y = 1.5, 1.5
     t.ShadowColorAndOpacity.A = 0.9
     color(t, c)
-    return U.put(canvas, t, x, y, nil, nil, alignX)
+    return t
+end
+
+function U.text(canvas, x, y, size, c, alignX) return U.put(canvas, label(canvas, size, c), x, y, nil, nil, alignX) end
+
+-- Texts below each other on a dark panel that is as large as they need. Long ones wrap at this width; they end at x.
+-- lines: { size, color } each
+local PAD = 10
+function U.stack(canvas, x, y, width, lines)
+    local panel, parts = StaticConstructObject(U.class("Border"), canvas), {}
+    local stack = StaticConstructObject(U.class("VerticalBox"), panel)
+    for i, l in ipairs(lines) do
+        local t = label(stack, l[1], l[2])
+        t.WrapTextAt, t.Justification = width, 2
+        stack:AddChildToVerticalBox(t)
+        t:SetVisibility(SHOWN)
+        parts[i] = { o = t }
+    end
+    panel:SetBrushColor(U.BACK)
+    panel:SetPadding({ Left = PAD, Top = PAD - 4, Right = PAD, Bottom = PAD - 4 })
+    panel:SetContent(stack)
+    stack:SetVisibility(SHOWN)
+    U.put(canvas, panel, x + PAD, y, nil, nil, 1)
+    return parts
 end
 
 -- art: a path in the game, or a texture object
