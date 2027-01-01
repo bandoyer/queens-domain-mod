@@ -198,12 +198,30 @@ function M:target(p, section, on, reach, skipped, current)
     return best, best and row(best), passed
 end
 
+-- What a clue is about when the compass points at nothing: the nearest find worth finding in this section, however far,
+-- also a secret door the compass leaves out. Without one: another section to go to, with how many it has.
+-- Only sections where something was found before, so this does not give away new places.
+function M:ahead(p, section, on)
+    local best, bestD, other, otherD
+    for _, f in ipairs(self.left) do
+        if self:worth(f, on) == "now" then
+            local d = M.distance(f, p)
+            if f.m == section then
+                if not bestD or d < bestD then best, bestD = f, d end
+            elseif self.visited[f.m] and (not otherD or d < otherD) then other, otherD = f.m, d end
+        end
+    end
+    if best then return best end
+    return nil, other, other and self:verdict(other, on).now
+end
+
 -- got: set of save IDs that are done. Works out what is left once per save change.
 function M:update(got)
-    self.left = {}
+    self.left, self.visited = {}, {}
     self:enter(got)
     for _, f in ipairs(self.finds) do
         local found = any(f.g, got)
+        if found then self.visited[f.m] = true end
         if not found and f.s then -- a door opened by switches saves the switches, not itself
             local used = 0
             for _, switch in ipairs(f.s) do if any(switch, got) then used = used + 1 end end

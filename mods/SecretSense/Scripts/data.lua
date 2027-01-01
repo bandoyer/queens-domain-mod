@@ -256,7 +256,7 @@ return {
     {k="relic",m="130_GR_outerisles",x=-12764,y=12813,z=-7557,g={"8D0BF6FA450B4FF6CB812B87239C7150"},l=true},
     {k="relic",m="130_GR_outerisles",x=-5326,y=6685,z=3446,g={"59B6F69241982B1FD8F0C9BBC714A402"},w="130_GR_outerisles.130_GR_outerisles:PersistentLevel.Lizer_Potion_Spawner8",d=5},
     {k="relic",m="130_GR_outerisles",x=-23640,y=22297,z=853,g={"C514BF32423A47E2440ACABA388BE294"},w="130_GR_outerisles.130_GR_outerisles:PersistentLevel.Lizer_Potion_Spawner9",d=5},
-    {k="relic",m="130_GR_outerisles",x=-11648,y=12874,z=4244,g={"F32FC0DD48821898920BF88DC788E7AB"},d=5},
+    {k="relic",m="130_GR_outerisles",x=-11648,y=12874,z=4244,g={"F32FC0DD48821898920BF88DC788E7AB"},d=4},
     {k="relic",m="130_GR_outerisles",x=-23444,y=21315,z=2147,g={"9ACC7AC3412FA28627A3A89700EE634F"},l=true},
     {k="supply",m="130_GR_outerisles",x=-10909,y=12215,z=1118,g={"40862A4C491C459E1CBB9E872500E6C7"},l=true},
     {k="supply",m="130_GR_outerisles",x=-21649,y=17950,z=-95,g={"9A36236644BE4368DEA40984CE208EF4"},l=true,o=true,i={"B246581E4B9231CA35F497AB9DF44D9A"}},

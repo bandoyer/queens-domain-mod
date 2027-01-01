@@ -1,12 +1,12 @@
 # Queen's Domain mods
 
-Personal, unofficial mods for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. They contain no game files. Spoiler warning: `data.lua` lists where every find is, without names except those of the five keys that open locked chests.
+Personal, unofficial mods for the PC version of Queen's Domain, made for keyboard and mouse and tested on Linux with Proton. They contain no game files. Spoiler warning: `data.lua` lists where every find is, without names except those of the five keys that open locked chests, and `clue_texts.lua` holds all the clues.
 
 ## SecretSense
 
 Helps you find what the game barely marks. A marker on the game's compass points to the next worthwhile find, and a short verdict under it says whether to stay or move on. It never shows names, and it does not change anything in the game or the save.
 
-`H` shows or hides everything. `L` opens the legend. `N` skips to the next find. Everything fades and zooms in together with the game's own HUD, and hides with it in menus, cutscenes and photo mode.
+`H` shows or hides everything. `L` opens the legend. `N` skips to the next find. `C` gives a clue. Everything fades and zooms in together with the game's own HUD, and hides with it in menus, cutscenes and photo mode.
 
 ### Verdict
 
@@ -36,6 +36,16 @@ It counts the types that are on in the legend. A chest or crate counts when some
 
 Settings, including which types to look for, are in `mods/SecretSense/Scripts/config.lua`.
 
+### Clues
+
+![A clue under the verdict](docs/clue.png)
+
+- `C` shows a gentle clue about the find the compass points at. Press it again for a stronger one; the last one nearly gives it away. One more press puts clues away.
+- While clues are on they follow the compass: a new find starts with its gentlest clue, and a find you come back to is at the clue where you left it. `N` skips to another find, and so to another clue.
+- When the compass points at nothing, the clue is about the nearest find further away in the area, or a secret door the compass leaves out. When nothing is left there for now, it names another area that still has something, but only one where you found something before.
+- Clues are written for 58 finds: the ones that were left in one save on the Isle of Neasied with Umbada's Islet and in the Obmuer Temple. All other finds only get their distance and height, and sometimes what kind of thing to look for.
+- To switch clues off, set `clue_key = false` in `config.lua`. They are also off every time the game starts, until you press the key.
+
 ### How it counts
 
 - `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
@@ -55,7 +65,7 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 ### Changing it
 
-- `finds.lua` counts, gives the verdict, knows the gates and picks the compass target, `reach.lua` checks for walls, `compass.lua` draws with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found and carried, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
+- `finds.lua` counts, gives the verdict, knows the gates and picks the compass target, `reach.lua` checks for walls, `compass.lua` draws with the help of `ui.lua`, `clues.lua` picks the clue and `clue_texts.lua` holds the written ones, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found and carried, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` and `lua tests/clues_test.lua` after a change.
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
 - After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off. Finds that are too far away go in `tools/out_of_reach.txt` by hand.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
@@ -100,9 +110,11 @@ Locked chests, on the same day: without the key the chest was for later and had 
 What can really be reached, in the test copy on 2026-12-31, with a copy of a save with three wind gems: a search tried walking, jumping, the uppercut and every dash from the places already visited, through the Isle of Neasied with Umbada's Islet and the Obmuer Temple. As a check, it found its own way to all 35 places used or emptied before that were not starting points (three of them, two doors and a button in a wall, to within 2.5 m). It reached none of the finds the game tags for later on the isle, but three in the temple; those stay for later, as the game says.
 
 - Of the 46 finds that counted as "worth finding" there, 16 could not be reached yet. 7 others counted as for later, but could be reached. After the change 37 are "worth finding".
-- Of those 37, the search reached 33 and three more are secret doors it stood in front of. One follows a published guide, as do 7 of the 16 in `out_of_reach.txt`.
+- Of those 37, the search reached 33 and three more are secret doors it stood in front of. One follows a published guide, as do 8 of the 16 in `out_of_reach.txt`.
 - In the running game: next to a relic that takes five dashes there was no glow with three gems, a glow with five, and none with three again. Finds behind a lever and behind a gate for two movable keys got their glow.
 - The search does not know the lunge of one sword, and does not fight. A find behind a boss counts as "worth finding" when the boss can be fought now. One find only appears after something else has happened first; it counts as "worth finding" too.
+
+Clues, in the test copy on 2027-01-01, with a copy of the real save: the clue got stronger, closed, came back where it was, and started gently at the next find; the legend and `H` hid it; another area was named where nothing was left. Readable against a bright sky at 900p and 4K. 55 seconds with a jump every second and 4 random key actions a second, without an error. The keys were called from the console, not pressed. All 37 finds that were "worth finding" in the two areas have a written clue, and so do all 47 that would be with five wind gems. The clues come from walks and searches through the game and a published guide. They were not followed step by step by a player.
 
 Not tested: sections later in the game while playing them. The 74 more finds that now wait behind doors in the castle come from the game's files and were not tried.
 
