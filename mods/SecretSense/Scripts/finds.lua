@@ -16,7 +16,10 @@ function M.new(data, types)
     self.creatures = {}
     for _, f in ipairs(self.finds) do if f.w then self.creatures[#self.creatures + 1] = f end end
     self.gates, self.opened = data.gates or {}, {} -- opened: spaces the player turned out to be in
-    self.carried = {}
+    self.keys = data.keys or { c = {}, g = {} } -- keys that can be taken out again: their names and all slots for them
+    self.carried, self.cares = {}, {} -- cares: the items that decide what can be reached
+    for _, name in ipairs(self.keys.c) do self.cares[name] = true end
+    for _, gate in ipairs(self.gates) do for _, o in ipairs(gate.o or {}) do if o.c then self.cares[o.c] = true end end end
     self.inside = {} -- container save ID -> the finds in it
     for _, f in ipairs(data.finds) do
         for _, g in ipairs(f.i or {}) do
@@ -27,16 +30,25 @@ function M.new(data, types)
     return self
 end
 
--- The game saves a gate, or the levers and keys that open it.
-local function isOpen(gate, got)
+-- Can this gate be passed? Yes when it was opened already, or when enough of what opens it is at hand: a lever or puzzle
+-- that was used, a lever that can be walked up to, a key that is carried or was put in. Keys that can be taken out again
+-- fit every slot for such keys, so what counts is how many the player has, and whether the slots can be walked up to.
+local function isOpen(self, gate, got, free)
     if any(gate.g, got) then return true end
-    local used = 0
-    for _, switch in ipairs(gate.s or {}) do if any(switch, got) then used = used + 1 end end
-    return gate.s ~= nil and used >= gate.n
+    for _, r in ipairs(gate.v or {}) do if not free[r] then return false end end
+    if gate.loose then return self.loose >= gate.n end
+    local ready = 0
+    for _, o in ipairs(gate.o or {}) do
+        if (o.g and any(o.g, got)) or (o.v and free[o.v]) or (o.c and self.carried[o.c]) then ready = ready + 1 end
+    end
+    return gate.o ~= nil and ready >= gate.n
 end
 
 -- The spaces behind locked gates that can be entered. Space 0 is the open world.
 function M:enter(got)
+    self.got, self.loose = got, 0
+    for _, name in ipairs(self.keys.c) do if self.carried[name] then self.loose = self.loose + 1 end end
+    for _, slot in ipairs(self.keys.g) do if got[slot] then self.loose = self.loose + 1 end end
     local free = { [0] = true }
     for r in pairs(self.opened) do free[r] = true end
     for _, f in ipairs(self.all) do
@@ -46,7 +58,7 @@ function M:enter(got)
     while more do
         more = false
         for _, gate in ipairs(self.gates) do
-            if isOpen(gate, got) then
+            if isOpen(self, gate, got, free) then
                 local touched = false
                 for _, r in ipairs(gate.t) do touched = touched or free[r] end
                 for _, r in ipairs(gate.t) do
@@ -58,12 +70,28 @@ function M:enter(got)
     self.free = free
 end
 
--- What the player carries now, item name -> true. A key is gone from it once used up, so it opens one chest at a time.
-function M:carry(items) self.carried = items end
+-- What the player carries now, item name -> how many. A key is gone from it once used up, so it opens one chest at a time.
+-- Returns true when this changes which gates can be passed.
+function M:carry(items)
+    local before, news = self.carried, false
+    self.carried = items
+    for name in pairs(self.cares) do news = news or (before[name] == nil) ~= (items[name] == nil) end
+    if news and self.got then self:enter(self.got) end
+    return news
+end
 
--- Something to come back for: the game says so itself, it is behind a gate that is still locked,
+-- Is this find too far to dash to yet? f.d is how many dashes in a row it takes: one for each wind gem.
+-- Two items make up for missing gems: one to fly with, and one that adds more dashes.
+local GEM, WINGS = "FlyingSwordChargeRelic", { "StrangeMushroom", "FlyingSwordChargeRelic_Secret" }
+local function tooFar(self, f)
+    if not f.d or (self.carried[GEM] or 0) >= f.d then return false end
+    for _, name in ipairs(WINGS) do if self.carried[name] then return false end end
+    return true
+end
+
+-- Something to come back for: the game says so itself, it is out of reach, it is behind a gate that is still locked,
 -- or it is a locked chest and the player does not have the key.
-function M:later(f) return f.l or (f.r ~= nil and not self.free[f.r]) or (f.c ~= nil and not self.carried[f.c]) end
+function M:later(f) return f.l or tooFar(self, f) or (f.r ~= nil and not self.free[f.r]) or (f.c ~= nil and not self.carried[f.c]) end
 
 -- The player can walk up to this find, so its space is open after all. Returns true when that is news.
 function M:found_way(f)

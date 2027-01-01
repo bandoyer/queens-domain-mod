@@ -16,14 +16,15 @@ local shown = cfg.shown
 local CHOICES = debug.getinfo(1, "S").source:match("^@(.*)[/\\]") .. "/../choices.txt"
 local on = choices.load(CHOICES, cfg.compass) -- the types that count, for the compass and the verdict
 
--- The game keeps what is done as save IDs in the running save. Read again only when one was added.
+-- The game keeps what is done as save IDs in the running save. Read again only when one was added,
+-- or when a key came or went: a key taken out of its slot changes what is there, not how much.
 local slotName, slotCount, taken
 local function readSave()
     local slot = UEHelpers.GetEngine().GameInstance.ActiveSaveSlot
     if not slot:IsValid() then return false end
-    finds:carry(save.carried(slot))
+    local moved = finds:carry(save.carried(slot))
     local states, name = slot.SavableActorStates, slot:GetFullName()
-    if name == slotName and #states == slotCount then return true end
+    if name == slotName and #states == slotCount and not moved then return true end
     local got = save.taken(slot)
     if name ~= slotName then finds.opened = {} end
     finds:update(got)

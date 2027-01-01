@@ -12,12 +12,12 @@ function M.taken(slot)
     return got
 end
 
--- The items the player has now, by the name of their data. What was used up stays in the save with a count of 0.
+-- The items the player has now: name of their data -> how many. What was used up stays in the save with a count of 0.
 function M.carried(slot)
     local has = {}
     slot.InventoryContents:ForEach(function(k, v)
         local item = k:get()
-        if v:get() > 0 and item:IsValid() then has[item:GetFName():ToString()] = true end
+        if v:get() > 0 and item:IsValid() then has[item:GetFName():ToString()] = v:get() end
     end)
     return has
 end
