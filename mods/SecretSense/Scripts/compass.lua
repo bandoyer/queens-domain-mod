@@ -140,7 +140,7 @@ function C.verdict(line, more, done, cfg)
     U.write(w.verdict, line, done and U.GREEN or U.WHITE); U.write(w.more, more)
 end
 
--- The clue, and the small line below it that says what the key does next. nil hides it.
+-- The clue, and the small line below it about the keys. nil hides it.
 function C.clue(text, next, cfg)
     if not text and not (root and root:IsValid()) then return end
     if not ready(cfg) then return end

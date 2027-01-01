@@ -6,7 +6,7 @@ Personal, unofficial mods for the PC version of Queen's Domain, made for keyboar
 
 Helps you find what the game barely marks. A marker on the game's compass points to the next worthwhile find, and a short verdict under it says whether to stay or move on. It never shows names, and it does not change anything in the game or the save.
 
-`H` shows or hides everything. `L` opens the legend. `N` skips to the next find. `C` gives a clue. Everything fades and zooms in together with the game's own HUD, and hides with it in menus, cutscenes and photo mode.
+`H` shows or hides everything. `L` opens the legend. `N` skips to the next find. `C` shows a clue, `V` a stronger one. Everything fades and zooms in together with the game's own HUD, and hides with it in menus, cutscenes and photo mode.
 
 ### Verdict
 
@@ -40,11 +40,11 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 ![A clue under the verdict](docs/clue.png)
 
-- `C` shows a gentle clue about the find the compass points at. Press it again for a stronger one; the last one nearly gives it away. One more press puts clues away.
-- While clues are on they follow the compass: a new find starts with its gentlest clue, and a find you come back to is at the clue where you left it. `N` skips to another find, and so to another clue.
+- `C` shows or hides a clue about the find the compass points at, a gentle one at first. `V` steps to a stronger one; the last one nearly gives it away, and after that it starts again at the first.
+- While clues are shown they follow the compass: a new find starts with its gentlest clue, and a find you come back to is at the clue where you left it. `N` skips to another find, and so to another clue.
 - When the compass points at nothing, the clue is about the nearest find further away in the area, or a secret door the compass leaves out. When nothing is left there for now, it names another area that still has something, but only one where you found something before.
 - Clues are written for 58 finds: the ones that were left in one save on the Isle of Neasied with Umbada's Islet and in the Obmuer Temple. All other finds only get their distance and height, and sometimes what kind of thing to look for.
-- To switch clues off, set `clue_key = false` in `config.lua`. They are also off every time the game starts, until you press the key.
+- To switch clues off, set `clue_key = false` in `config.lua`. They are also off every time the game starts, until you press `C`.
 
 ### How it counts
 
@@ -114,7 +114,7 @@ What can really be reached, in the test copy on 2026-12-31, with a copy of a sav
 - In the running game: next to a relic that takes five dashes there was no glow with three gems, a glow with five, and none with three again. Finds behind a lever and behind a gate for two movable keys got their glow.
 - The search does not know the lunge of one sword, and does not fight. A find behind a boss counts as "worth finding" when the boss can be fought now. One find only appears after something else has happened first; it counts as "worth finding" too.
 
-Clues, in the test copy on 2027-01-01, with a copy of the real save: the clue got stronger, closed, came back where it was, and started gently at the next find; the legend and `H` hid it; another area was named where nothing was left. Readable against a bright sky at 900p and 4K. 55 seconds with a jump every second and 4 random key actions a second, without an error. The keys were called from the console, not pressed. All 37 finds that were "worth finding" in the two areas have a written clue, and so do all 47 that would be with five wind gems. The clues come from walks and searches through the game and a published guide. They were not followed step by step by a player.
+Clues, in the test copy on 2027-01-01, with a copy of the real save: `V` stepped through the clues and round to the first, `C` hid them and brought them back where they were, and the next find started gently; the legend and `H` hid it; another area was named where nothing was left. Readable against a bright sky at 900p and 4K. 55 seconds with a jump every second and 4 random key actions a second, without an error. The keys were called from the console, not pressed. All 37 finds that were "worth finding" in the two areas have a written clue, and so do all 47 that would be with five wind gems. The clues come from walks and searches through the game and a published guide. They were not followed step by step by a player.
 
 Not tested: sections later in the game while playing them. The 74 more finds that now wait behind doors in the castle come from the game's files and were not tried.
 

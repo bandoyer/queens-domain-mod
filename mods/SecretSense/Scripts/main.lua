@@ -238,8 +238,11 @@ local function clue(m)
 end
 
 local function show(m)
-    local text, more = clue(m)
-    compass.clue(not legend and text or nil, cfg.clue_key and cfg.clue_key .. (more and " for more" or " to close"), cfg)
+    local text, n, count = clue(m)
+    if legend then text = nil end
+    local keys = text and ((count or 1) < 2 and cfg.clue_key .. " to hide"
+        or ("%d of %d, %s for %s"):format(n, count, cfg.more_key, n < count and "more" or "the first"))
+    compass.clue(text, keys, cfg)
     if not m then
         compass.verdict(nil, nil, nil, cfg)
         return compass.legend(nil, picked, on, cfg)
@@ -294,8 +297,12 @@ end)
 if cfg.clue_key then
     onKey(cfg.clue_key, function()
         if not shown then return false end
-        if not (legend and clues.on) then clues:press(about) end -- one that was behind the legend only comes back
+        if not (legend and clues.on) then clues:toggle() end -- one that was behind the legend only comes back
         legend = false
+    end)
+    onKey(cfg.more_key, function()
+        if not shown or legend then return false end
+        clues:more(about)
     end)
 end
 local function step(by) return function()
@@ -314,4 +321,4 @@ end)
 -- Never LoopAsync: it runs Lua on a second thread that shares memory with the game thread, and that crashed the game.
 LoopInGameThreadWithDelay(500, refresh)
 LoopInGameThreadAfterFrames(1, follow)
-log("loaded, " .. #finds.finds .. " finds, keys " .. cfg.key .. " " .. cfg.legend_key .. " " .. cfg.skip_key .. " " .. tostring(cfg.clue_key))
+log("loaded, " .. #finds.finds .. " finds, keys " .. cfg.key .. " " .. cfg.legend_key .. " " .. cfg.skip_key .. " " .. (cfg.clue_key and cfg.clue_key .. " " .. cfg.more_key or ""))
