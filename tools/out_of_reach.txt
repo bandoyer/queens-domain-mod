@@ -1,0 +1,22 @@
+# Finds the game does not tag for later, but that lie too far away at first: save ID, and how many wind dashes in a row it
+# takes to get there. 99: not with dashes alone. build_data.py puts these in data.lua.
+#
+# From searches of the running test copy with jumps, the uppercut and three, four or five dashes (Isle of Neasied and Obmuer
+# Temple only, 2026-12-31). Those marked "guide" were only not reached with three dashes; how many they take, or that they need
+# flying, follows a published guide.
+823C0B6B44AC94BE952B67A074B2607A 4  # 200_AQ key
+79FB9E3E4365F404D6CFA5858EF26B01 4  # 200_AQ key
+00153C7A407D16CB8E2806ADAC58D869 4  # 200_AQ key
+59B6F69241982B1FD8F0C9BBC714A402 5  # 130_GR_outerisles relic
+C514BF32423A47E2440ACABA388BE294 5  # 130_GR_outerisles relic
+F32FC0DD48821898920BF88DC788E7AB 5  # 130_GR_outerisles relic
+2325DAB343B44F26F203F19E4ED67C71 5  # 140_GR_ShopIsleOnly chest (guide)
+EA3A9A214CB54A3F70097E9C2520D17C 5  # 140_GR_ShopIsleOnly relic (guide)
+A2F8A6164776755F5F1885AFF1C497FE 5  # 140_GR_ShopIsleOnly relic (guide)
+58E599C145790E77575A0D8CB017D33E 4  # 200_AQ chest
+B246581E4B9231CA35F497AB9DF44D9A 5  # 130_GR_outerisles chest
+F200D6894F24CF7E94F80EA3935FFAA3 4  # 100_GR relic (guide)
+1553425C46E244A00AB736941AF5D097 99  # 100_GR relic
+4731D9374FD5E9223BA890888F7F85AB 99  # 140_GR_ShopIsleOnly relic (guide)
+AEFF759B43DD133C95C934B76956698B 99  # 210_AQ_underground relic (guide)
+CF2D3F344344D2127EBF32B73031AFCC 99  # 210_AQ_underground relic (guide)

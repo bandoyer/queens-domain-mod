@@ -16,7 +16,7 @@ Two lines under the compass about the area you are in:
 - "Done for now, 7 for later": move on and come back.
 - "Done here, only small stuff left" (or "everything found"): move on. "The rest is switched off" means something bigger is left of a type you turned off.
 
-It counts the types that are on in the legend. A chest or crate counts when something in it is of a type that is on, or when the data does not say what is inside. "Worth finding" can still need a puzzle, a fight or a longer dash first.
+It counts the types that are on in the legend. A chest or crate counts when something in it is of a type that is on, or when the data does not say what is inside. "Worth finding" can still need a puzzle or a fight first.
 
 ### Compass
 
@@ -29,7 +29,7 @@ It counts the types that are on in the legend. A chest or crate counts when some
 - Close but no glow means there is a wall in between: the marker keeps pointing, but the way in is somewhere else.
 - Most secret doors (81 of 89) open from one side only. Those get no marker from afar. They glow once you are within 10 m and can walk up to the side that opens. Until then they do count in the verdict.
 - The 4 secret doors that only open with levers elsewhere are never pointed at.
-- No marker means nothing of those types is left within reach, apart from finds for later. Finds behind a gate that is still locked, and locked chests you do not have the key for, count as for later.
+- No marker means nothing of those types is left within reach, apart from finds for later: those behind a gate you cannot open yet, in locked chests you have no key for, or too far to dash to.
 - `N` skips to the next find. Once all have been skipped, or in another area, it starts over.
 - `L` opens the legend: how many finds of each type are left in this area for now. Up, Down and Enter turn types on and off, for both the compass and the verdict. The camera is held while it is open, because the game also turns it with the arrow keys. The choices are kept in `choices.txt` in the mod folder.
 - For 20 chests the data does not say what is inside; the compass points to those too. A chest that only holds things of types that are off is left out, also of the count in the legend.
@@ -40,8 +40,9 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - `data.lua` lists all 1,751 one-time finds in the game with their save IDs. The running save lists the IDs that are done, so the counts are exact and change the moment you pick something up.
 - A closed chest, or a crate with something in it, counts as one. Once open, anything you leave inside counts.
-- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate that is still locked and every locked chest you do not have the key for. They are kept out of "worth finding", and the compass ignores them. The game does not say what its tag waits for, so those finds stay "for later" until you pick them up.
-- `data.lua` knows 38 gates that need a key, a lever or a boss, and the 101 finds in the closed-off spaces behind them. The save tells which gates, levers and keys are done, so those finds appear once the gate opens. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
+- "For later" is the game's own tag for finds that are meant to be reached later, plus everything behind a gate you cannot open yet, every locked chest you do not have the key for, and what is too far to dash to. They are kept out of "worth finding", and the compass ignores them. The game does not say what its tag waits for, so those finds stay "for later" until you pick them up.
+- `data.lua` knows 78 gates and sealed walls that need a key, a lever or a boss, and the 186 finds in the closed-off spaces behind them. Those finds are "worth finding" once the gate is open, or once you have what opens it: you carry the key, you own enough of the keys that can be moved from one gate to another (also while they are in another gate) and can walk to the slots, or you can walk to the lever. If the player can walk up to such a find anyway, its space counts as open until the save slot changes or the game restarts.
+- The game's own tag misses some finds that are too far away at first. `tools/out_of_reach.txt` lists 16 of them, with the number of dashes in a row each takes. They become "worth finding" once you have that many wind gems, or one of the two items that make up for them. The list only covers the Isle of Neasied with Umbada's Islet, and the Obmuer Temple.
 - 9 chests need a key. Such a chest is "worth finding" while you carry its key. Once the key is used up, another chest for the same key goes back to "for later".
 - Whether a wall is in between is worked out in the game: it feels its way to the find in steps of a metre, up to 8 m longer than the straight line. For a one-way secret door it feels its way to the spot in front of the side that opens; the door itself says which side the player is on.
 - An area is one of the game's map sections. Outdoors the terrain is shared, so the nearest find decides which section you are in.
@@ -50,13 +51,13 @@ Settings, including which types to look for, are in `mods/SecretSense/Scripts/co
 
 - Enemy drops, shop stock, notes, empty crates, and secret walls the game does not count (ordinary gates and puzzle doors).
 - 100 shimmer coins that belong to a quest fountain.
-- "Worth finding" still includes finds that need a puzzle, a fight or a longer way round first, unless a locked gate closes them off or the game tags them for later.
+- "Worth finding" still includes finds that need a puzzle, a fight or a longer way round first. Outside the Isle of Neasied and the Obmuer Temple it can also include finds that are still too far away.
 
 ### Changing it
 
-- `finds.lua` counts, gives the verdict, knows the gates and picks the compass target, `reach.lua` checks for walls, `compass.lua` draws with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
+- `finds.lua` counts, gives the verdict, knows the gates and picks the compass target, `reach.lua` checks for walls, `compass.lua` draws with the help of `ui.lua`, `choices.lua` keeps the legend's choices, `save.lua` reads what the save says is found and carried, `main.lua` reads the game and the keys. Run `lua tests/finds_test.lua` after a change.
 - `tools/make_art.sh` draws the marker, glow and tick in `mods/SecretSense/art/`.
-- After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off.
+- After a game update, run `python3 -I tools/build_data.py` to rebuild `data.lua`. It takes about ten minutes, 20 GB of memory and gcc: `tools/rooms/` fills the whole level geometry with every locked gate shut, to see which finds are closed off. Finds that are too far away go in `tools/out_of_reach.txt` by hand.
 - `tools/extractor/` is copied from [queens-domain-completionist](https://github.com/Kulizon/queens-domain-completionist) (MIT). It is only used to build the data, and is not part of the mod.
 - Start the test copy only through `tools/dev/no-steam.sh`. Connected to Steam, moving the player around unlocks achievements on the real account. Without Steam the saves are in `SaveGames/` itself, not in the folder with the Steam ID.
 - `tools/dev/` drives the test copy: `redeploy.sh out.png` starts it, without key presses, with this repo's mod, `con.sh file.lua` runs Lua in the live game, `snap.sh out.png` takes the game's own screenshot, `keys.sh h l` presses keys (only when the test window has focus), `twin.lua` loads a second copy of the mod whose keys can be called from the console (`K.H()`), and `audit.lua` compares the data with the live world.
@@ -96,7 +97,14 @@ A false glow, in the test copy on 2026-12-31, with a copy of the real save: movi
 
 Locked chests, on the same day: without the key the chest was for later and had no marker; with the key added to the inventory it was worth finding, got the marker and glowed up close; with the key used up it was for later again. The Travel list left it out too (checked without the key). Only tried with one of the nine chests, and by changing the inventory, not by finding or using a key.
 
-Not tested: sections later in the game while playing them, and doors opened by switches (only in `tests/`).
+What can really be reached, in the test copy on 2026-12-31, with a copy of a save with three wind gems: a search tried walking, jumping, the uppercut and every dash from the places already visited, through the Isle of Neasied with Umbada's Islet and the Obmuer Temple. As a check, it found its own way to all 35 places used or emptied before that were not starting points (three of them, two doors and a button in a wall, to within 2.5 m). It reached none of the finds the game tags for later on the isle, but three in the temple; those stay for later, as the game says.
+
+- Of the 46 finds that counted as "worth finding" there, 16 could not be reached yet. 7 others counted as for later, but could be reached. After the change 37 are "worth finding".
+- Of those 37, the search reached 33 and three more are secret doors it stood in front of. One follows a published guide, as do 7 of the 16 in `out_of_reach.txt`.
+- In the running game: next to a relic that takes five dashes there was no glow with three gems, a glow with five, and none with three again. Finds behind a lever and behind a gate for two movable keys got their glow.
+- The search does not know the lunge of one sword, and does not fight. A find behind a boss counts as "worth finding" when the boss can be fought now. One find only appears after something else has happened first; it counts as "worth finding" too.
+
+Not tested: sections later in the game while playing them. The 74 more finds that now wait behind doors in the castle come from the game's files and were not tried.
 
 ### UE4SS notes
 

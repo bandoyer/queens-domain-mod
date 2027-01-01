@@ -91,7 +91,7 @@ df:update({ right = true }); eq(df:door_near(at, 10, opens), nil, "opened")
 local gw = { sections = { A = { name = "A" } }, finds = {
     { k = "upgrade", m = "A", x = 500, y = 0, z = 0, g = { "u" }, r = 1 }, { k = "coin", m = "A", x = 600, y = 0, z = 0, g = { "c" }, r = 2 },
     { k = "gear", m = "A", x = 5000, y = 0, z = 0, g = { "open" } },
-}, gates = { { t = { 0, 1 }, g = { "gate" }, s = { { "k1" }, { "k2" } }, n = 2 }, { t = { 1, 2 }, g = { "inner" } } } }
+}, gates = { { t = { 0, 1 }, g = { "gate" }, o = { { g = { "k1" } }, { g = { "k2" } } }, n = 2 }, { t = { 1, 2 }, g = { "inner" } } } }
 local gf = Finds.new(gw, types); on = cfg.compass
 local function first(got) gf:update(got); local x = gf:target(at, "A", on, 100, {}); return x and x.g[1] end
 eq(first({}), "open", "nothing behind a locked gate"); eq(left(gf, "A"), 1, "left"); eq(later(gf, "A"), 2, "for later")
@@ -101,6 +101,38 @@ first({ gate = true, inner = true }); eq(later(gf, "A"), 0, "all open")
 first({ c = true }); eq(later(gf, "A"), 1, "taken from there, so that space is open")
 first({}); eq(gf:shut_near(at, 10), gw.finds[1], "nearest shut find"); eq(gf:shut_near(at, 3), nil, "none that near")
 eq(gf:found_way(gw.finds[1]), true, "walked in"); eq(gf:found_way(gw.finds[3]), false, "never shut"); first({}); eq(gf:later(gw.finds[1]), false, "stays open"); eq(gf:shut_near(at, 10), gw.finds[2], "the inner one is still shut")
+
+-- what opens a gate: a key the player carries, a lever that can be walked up to, or keys that can be taken out again
+local ow = { sections = { A = { name = "A" } }, finds = {}, keys = { c = { "K1", "K2", "K3" }, g = { "slot1", "slot2", "slot3" } }, gates = {
+    { t = { 0, 1 }, g = { "door" }, o = { { c = "Item" } }, n = 1 }, -- asks for an item
+    { t = { 0, 2 }, g = { "two" }, o = { { c = "A", g = { "inA" } }, { c = "B", g = { "inB" } } }, n = 2 }, -- two items, put in one by one
+    { t = { 0, 3 }, g = { "lever" }, o = { { g = { "pull" }, v = 0 } }, n = 1 }, -- lever outside
+    { t = { 0, 4 }, g = { "behind" }, o = { { g = { "pull2" }, v = 4 } }, n = 1 }, -- lever on the far side
+    { t = { 0, 5 }, g = { "deep" }, o = { { g = { "pull3" }, v = 1 } }, n = 1 }, -- lever behind the first door
+    { t = { 0, 6 }, g = { "keys2" }, loose = true, n = 2 }, { t = { 0, 7 }, g = { "keys3" }, loose = true, n = 3 },
+} }
+for r = 1, 7 do ow.finds[r] = { k = "gear", m = "A", x = 0, y = 0, z = 0, g = { "f" .. r }, r = r } end
+local of = Finds.new(ow, types)
+local function open_now() local t = {}; for r, d in ipairs(ow.finds) do if not of:later(d) then t[#t + 1] = r end end; return table.concat(t, " ") end
+of:update({}); eq(open_now(), "3", "only the gate whose lever is in reach")
+eq(of:carry({ Item = 1, Herb = 4 }), true, "a key is news"); eq(open_now(), "1 3 5", "the item opens its door, and the lever behind it is in reach")
+eq(of:carry({ Item = 1, Herb = 3 }), false, "a herb is not"); of:carry({}); eq(open_now(), "3", "the item is gone")
+of:carry({ A = 1 }); eq(open_now(), "3", "one of two"); of:update({ inA = true }); of:carry({ B = 1 }); eq(open_now(), "2 3", "one put in, one carried")
+local inner = Finds.new({ sections = { A = {} }, keys = { c = { "K1", "K3" }, g = {} }, finds = { { k = "gear", m = "A", x = 0, y = 0, z = 0, g = { "in" }, r = 1 } },
+    gates = { { t = { 0, 1 }, g = { "front" }, loose = true, n = 3 }, { t = { 0, 1, 2 }, g = { "back" }, loose = true, n = 2, v = { 1 } } } }, types)
+inner:update({}); inner:carry({ K1 = 1, K3 = 1 }); eq(inner:later(inner.finds[1]), true, "its slots are on the inside")
+inner:update({ front = true }); eq(inner.free[2], true, "from the inside it opens")
+of:update({}); of:carry({ K1 = 1 }); eq(open_now(), "3", "one loose key for two slots"); of:carry({ K1 = 1, K3 = 1 }); eq(open_now(), "3 6", "two of them")
+of:carry({ K1 = 1 }); of:update({ slot2 = true }); eq(open_now(), "3 6", "one sits in another gate and can be fetched")
+of:update({ slot2 = true, slot3 = true }); eq(open_now(), "3 6 7", "all three")
+
+-- too far: for later until the player has the dashes for it, or can fly
+local far = Finds.new({ sections = { A = { name = "A" } }, finds = {
+    { k = "relic", m = "A", x = 200, y = 0, z = 0, g = { "gap" }, d = 5 }, { k = "relic", m = "A", x = 300, y = 0, z = 0, g = { "roof" }, d = 99 }, { k = "relic", m = "A", x = 900, y = 0, z = 0, g = { "near" } },
+} }, types); far:update({})
+local function reach_with(items) far:carry(items); return left(far, "A") end
+eq(reach_with({}), 1, "no gems"); eq(reach_with({ FlyingSwordChargeRelic = 4 }), 1, "one short"); eq(reach_with({ FlyingSwordChargeRelic = 5 }), 2, "enough dashes")
+eq(reach_with({ FlyingSwordChargeRelic = 3, StrangeMushroom = 1 }), 3, "flying"); eq(later(far, "A"), 0, "nothing left for later")
 
 -- locked chests: for later until the player carries the key, and again when it is used up on another chest
 local kw = { sections = { A = { name = "A" } }, finds = {
@@ -165,6 +197,27 @@ eq(locked, 9, "locked chests in the game")
 real:update({}); for _, d in ipairs(data.finds) do if d.c then eq(real:later(d), true, "locked without its key") end end; real:carry(keys)
 local shut = 0; for _, d in ipairs(data.finds) do if real:later(d) and not d.l then shut = shut + 1 end end
 assert(shut > 0, "no finds behind locked gates"); local open = {}
-for _, g in ipairs(data.gates) do for _, i in ipairs(g.g) do open[i] = true end; assert(#g.t > 1) end
+for _, g in ipairs(data.gates) do for _, i in ipairs(g.g) do open[i] = true end; for _, o in ipairs(g.o or {}) do for _, i in ipairs(o.g or {}) do open[i] = true end end; assert(#g.t > 1) end
+for _, g in ipairs(data.gates) do assert(#g.g > 0 or g.o, "a gate nothing can open"); assert(not (g.o or g.loose) or g.n <= #(g.o or data.keys.c), "asks for more than there is") end
+keys.FlyingSwordChargeRelic, keys.StrangeMushroom = 5, 1; real:carry(keys)
 real:update(open); for _, d in ipairs(data.finds) do eq(real:later(d), d.l or false, "every gate opens") end
+-- a find behind a sealed wall waits for exactly the item that wall asks for; one that is too far waits for enough gems
+real:update({}); local sealed, far = 0, 0
+for _, g in ipairs(data.gates) do
+    if g.o and #g.o == 1 and g.o[1].c and g.n == 1 and #g.t == 2 and g.t[1] == 0 then
+        for _, d in ipairs(data.finds) do
+            if d.r == g.t[2] and not (d.l or d.c or d.d) then
+                sealed = sealed + 1; real:carry({ Other_Item = 1 }); eq(real:later(d), true, "sealed without its item")
+                real:carry({ [g.o[1].c] = 1 }); eq(real:later(d), false, "the item opens it")
+            end
+        end
+    end
+end
+for _, d in ipairs(data.finds) do
+    if d.d and not d.r then
+        far = far + 1; real:carry({ FlyingSwordChargeRelic = d.d - 1 }); eq(real:later(d), true, "one gem short"); real:carry({ StrangeMushroom = 1 }); eq(real:later(d), false, "can fly")
+        if d.d < 99 then real:carry({ FlyingSwordChargeRelic = d.d }); eq(real:later(d), false, "enough gems") end
+    end
+end
+assert(sealed >= 10, "sealed walls"); eq(far, 16, "finds that are too far")
 print(shut .. " finds behind locked gates"); print("ok, " .. #data.finds .. " finds, " .. ids .. " save IDs")

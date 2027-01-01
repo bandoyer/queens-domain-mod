@@ -23,9 +23,14 @@ NOT_WALL = re.compile(r"PPC|sky|water|decal|fog|collision|navarea|enemywall|hint
 ELSEWHERE = {"Intro_Level_00", "998_QueenCutscenes", "900_SipehaWorld"}
 DOORISH = re.compile(r"gate|door|barricade|bosswall", re.I)
 NOT_DOOR = re.compile(r"Key_|Key_BP|Audio|SecretWall|Lock_BP")
-# door types that always ask for a key or treasure
-KEYED = re.compile(r"^(Forbidden_Door_00_BP|AquaDoor_00|DAquaDoor_01|AquaBossDoor_BP|JigekiDoor_BP|JosamiPrisonDoor|SwordShrineGate_BP|"
-                   r"SecretZoneDoor_\w+_BP|OfficeDoor_00_BP|TowerDoor_00_BP)_C$")
+# opens once each of its save IDs is set, by things that happen elsewhere
+ALL_IDS = {"AquaBossDoor_BP_C"}
+# openers that work as soon as the player stands in front of them
+LEVER = re.compile(r"Lever|DaggerButton")
+# a wall that asks for a key, each with a small room behind it that holds one find of the category "data"
+SEAL = "ScienceSecretWall_C"
+# slots for keys that can be taken out again and used elsewhere
+LOOSE = "AQR_KeyRecepticle_BP_C"
 # an animated door whose shape is not read here: middle and half sizes, from the box that blocks enemies
 ANIMATED = {"SecretZoneDoor": ((0, 0, 190), (20, 140, 200))}
 NOT_LEAF = re.compile(r"frame|key|lock|recept|crown|necklace|light|glow|rune|break|bust", re.I)
@@ -152,16 +157,34 @@ def cdo(game, cls_pkg, cache={}):
     return cache[cls_pkg]
 
 
+def key_items(game, a):
+    """Names of the items a door asks for."""
+    return [str(k.path).rsplit(".", 1)[-1] for k, _ in a.prop("KeyItems") or cdo(game, a.class_pkg).get("KeyItems") or ()]
+
+
 def locked_gates(game, pak, actors):
-    """Every door that needs something first, with the box it fills when shut."""
-    out = []
+    """Every door that needs something first, with the box it fills when shut, and what opens it."""
+    out, by_name = [], {(a.map, a.name): a for a in actors}
     for a in actors:
-        if not DOORISH.search(a.cls) or NOT_DOOR.search(a.cls) or a.loc is None:
+        if a.loc is None or not a.class_pkg.startswith("/Game/") or a.cls == SEAL:
             continue
         base = cdo(game, a.class_pkg)
+        keys = key_items(game, a)
+        if not keys and (not DOORISH.search(a.cls) or NOT_DOOR.search(a.cls)):
+            continue
         flag = lambda k: X.is_true(a.prop(k)) if a.prop(k) is not None else X.is_true(base.get(k))  # noqa: E731,B023
-        openers = [g for _, g in a.activated_by if g]
-        if not (flag("ScriptOpenable") or openers or KEYED.match(a.cls)):
+        ids, openers, loose = a.guids, [], False
+        if keys:  # with several keys: first the door's own save ID, then one for each key put in
+            ids, put_in = a.guids[:1], a.guids[1:]
+            openers = [{"c": k, "g": put_in[i:i + 1]} for i, k in enumerate(keys)]
+        elif a.cls in ALL_IDS:
+            ids, openers = [], [{"g": [g]} for g in a.guids]
+        for name, guids in a.activated_by:
+            by = by_name.get((a.map, name))
+            if guids:
+                openers.append({"g": guids, "at": by.loc if by and (LEVER.search(by.cls) or by.cls == LOOSE) else None})
+                loose = loose or bool(by and by.cls == LOOSE)
+        if not (flag("ScriptOpenable") or openers):
             continue
         pkg = game.package(X.MAP_DIR + a.map)
         actor = next(e for e in pkg.exports if e.name == a.name)
@@ -182,15 +205,25 @@ def locked_gates(game, pak, actors):
         mid = [(x + y) / 2 for x, y in zip(lo, hi)]
         half = [(y - x) / 2 * abs(s) for x, y, s in zip(lo, hi, rt[2])]
         axes = [rotate(rt[1], v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
-        out.append({"a": a, "box": (place(mid, *rt), axes, half), "openers": openers, "need": a.prop("ActivationsNeededForOpen") or 1})
+        out.append({"a": a, "box": (place(mid, *rt), axes, half), "ids": ids, "openers": openers, "loose": loose,
+                    "need": len(openers) if keys or a.cls in ALL_IDS else min(a.prop("ActivationsNeededForOpen") or 1, max(len(openers), 1))})
     return out
+
+
+def loose_keys(game, actors):
+    """The keys that can be taken out again: their names, and the save IDs of all slots for them."""
+    slots = [a for a in actors if a.cls == LOOSE]
+    names = [str(k.path).rsplit(".", 1)[-1] for k in cdo(game, slots[0].class_pkg)["ValidKeys"]]
+    return names, [g for a in slots for g in a.guids]
 
 
 def spaces(game, actors, places):
     """places: (x, y, z), or None to skip. -> the space each place is in (0 if unknown), the locked gates,
-    and for each gate {space that touches it: how many cells}"""
+    and for each gate {space that touches it: how many cells}. Each lever and slot gets the space it is in."""
     pak = game.pak
     gates = locked_gates(game, pak, actors)
+    levers, asked = [o for g in gates for o in g["openers"] if o.get("at")], len(places)
+    places = places + [o["at"] for o in levers]
     known = [p for p in places if p]
     lo = [min(p[k] for p in known) - 10000 for k in range(3)]
     hi = [max(p[k] for p in known) + 10000 for k in range(3)]
@@ -210,4 +243,7 @@ def spaces(game, actors, places):
             lines = subprocess.run([exe], stdin=f, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=True).stdout.splitlines()
     found = iter(int(ln.split()[0]) for ln in lines[:len(known)])
     touch = [{int(s): int(n) for s, n in (x.split(":") for x in ln.split())} for ln in lines[len(known):]]
-    return [next(found) if p else 0 for p in places], gates, touch
+    where = [next(found) if p else 0 for p in places]
+    for o, w in zip(levers, where[asked:]):
+        o["space"] = w
+    return where[:asked], gates, touch
