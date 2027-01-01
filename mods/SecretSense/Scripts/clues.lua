@@ -1,5 +1,5 @@
 -- Clues for a find, from a gentle one to nearly the answer. Plain Lua with no game calls, so tests/clues_test.lua can run it.
--- One key does it all: show the clue, a stronger one, and after the last one put it away.
+-- One key shows and hides them, another steps through them. Every find keeps its own place.
 local C = {}
 C.__index = C
 
@@ -34,19 +34,18 @@ function C:lines(f, metres, up)
     return find_in(self.written, f.g) or find_in(self.written, f.i) or { where(metres, up), what(f) }
 end
 
--- The key. f: the find the clue is about, or nil when there is none. Clues start again where they were put away.
-function C:press(f)
-    if not self.on then self.on = true
-    elseif f and (self.step[f] or 1) < #self:lines(f, 0, 0) then self.step[f] = (self.step[f] or 1) + 1
-    else self.on = false end
+function C:toggle() self.on = not self.on end
+
+-- A stronger clue for this find; after the last one the first again. Only while clues are shown.
+function C:more(f)
+    if self.on and f then self.step[f] = (self.step[f] or 1) % #self:lines(f, 0, 0) + 1 end
 end
 
--- The clue to show now, and whether there is a stronger one. nil when clues are put away.
+-- The clue to show now, which one it is, and how many there are. nil when clues are hidden.
 function C:say(f, metres, up)
     if not self.on then return nil end
-    local lines = self:lines(f, metres, up)
-    local n = math.min(self.step[f] or 1, #lines)
-    return lines[n], n < #lines
+    local lines, n = self:lines(f, metres, up), self.step[f] or 1
+    return lines[n], n, #lines
 end
 
 -- When nothing is left here. other: the name of another area, with how many are worth finding there, or nil.

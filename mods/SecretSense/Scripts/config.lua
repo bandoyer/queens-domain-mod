@@ -6,7 +6,8 @@ return {
     -- The compass marker
     legend_key = "L",    -- opens and closes the legend: what is left by type; arrow keys and Enter turn types on and off
     skip_key = "N",      -- points at the next find instead
-    clue_key = "C",      -- a clue about that find, then a stronger one, then away again; false switches clues off
+    clue_key = "C",      -- shows or hides a clue about that find; false switches clues off
+    more_key = "V",      -- a stronger clue, and after the last one the first again
     reach_m = 100,       -- how far the compass reaches, inside the area you are in
     glow_m = 10,         -- closer than this the marker becomes a glow, unless a wall is in between
     glow_from = 0.3,     -- how bright the glow starts; it is at its brightest within 2 metres
